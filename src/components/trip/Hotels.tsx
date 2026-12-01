@@ -5,8 +5,17 @@ import {
   splitRoomAllocation,
 } from "@/lib/format";
 import { SectionHeader } from "./SectionHeader";
+import { AreaGuide } from "./AreaGuide";
+import type { ResolvedAreaGuide } from "@/lib/area-guides";
 
-export function Hotels({ hotels }: { hotels: Hotel[] }) {
+export function Hotels({
+  hotels,
+  areaGuides = [],
+}: {
+  hotels: Hotel[];
+  /** Issue #101: samme rækkefølge som hotels; null = ingen områdeguide. */
+  areaGuides?: (ResolvedAreaGuide | null)[];
+}) {
   return (
     <section id="hoteller">
       <SectionHeader label="Jeres hoteller" />
@@ -145,6 +154,7 @@ export function Hotels({ hotels }: { hotels: Hotel[] }) {
                 ))}
               </div>
             )}
+            {areaGuides[i] && <AreaGuide guide={areaGuides[i]!} />}
             {(h.alternatives ?? []).map((alt, altIdx) => (
               <div key={altIdx} className="mx-7 mb-5 mt-1 p-4 bg-sand-page/60 border border-sand rounded-lg">
                 <div className="text-xs uppercase tracking-wider text-gold mb-2 font-medium">
