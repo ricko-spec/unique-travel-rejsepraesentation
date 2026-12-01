@@ -1,7 +1,7 @@
 # AGENTS.md — fælles agent-regler
 
-Gælder for ALLE AI-agenter der arbejder på dette projekt: ChatGPT, Claude Cowork/Dispatch
-og Claude Code. Ved konflikt mellem denne fil og andre projekt-/repo-instruktioner vinder
+Gælder for ALLE AI-agenter der arbejder på dette projekt: Claude (projektleder), Claude Code
+og evt. ChatGPT som second opinion. Ved konflikt mellem denne fil og andre projekt-/repo-instruktioner vinder
 denne fil inden for projektets arbejdsregler. System-, platform- og sikkerhedsregler går
 altid forud. Kilder: `docs/PROJECT_PROFILE.md` (tilstand) og `docs/SYSTEM-ARKITEKTUR.md` (teknik).
 
@@ -10,9 +10,9 @@ altid forud. Kilder: `docs/PROJECT_PROFILE.md` (tilstand) og `docs/SYSTEM-ARKITE
 | Rolle | Ansvar |
 |---|---|
 | **Ricko** | Produktejer. Eneste der godkender merge, deploy og beslutninger markeret KRÆVER RICKO |
-| **ChatGPT** | Planlægning, review af dokumenter/planer, sparring. Skriver ikke kode i repoet |
-| **Claude Cowork/Dispatch** | Design, planlægning, handoffs, opgavebeskrivelser. Skriver SQL-udkast og briefs — deployer ikke |
+| **Claude (projektleder)** | Siden 2026-12-01: plan, prioritering, issues, specs, status til Ricko. Kører implementeringen via Claude Code (kode, tests, PR'er) — merger og deployer aldrig uden Rickos OK |
 | **Claude Code** | Implementering: kode, migrationer, checks, preview-deploys via branch-push. Se `CLAUDE.md` |
+| **ChatGPT** | Ikke længere i loopet (projektledelse overdraget til Claude 2026-12-01). Kan bruges som uafhængig second opinion efter Rickos valg |
 | **Mille** | Drift af destinationsbilleder (eneste bruger af upload-flowet). Ikke en agent |
 
 ## Opgavegrundlag og token-disciplin

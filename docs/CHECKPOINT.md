@@ -3,30 +3,21 @@
 > Kort hand-off til næste session — **overskrives** ved meningsfulde milepæle (se `docs/WORKING_MODE.md` §5).
 > Ikke en anmodning om godkendelse. Operationel status (hvad er live) står i `docs/STATUS.md`.
 
-**Sidst opdateret:** 2026-09-28 (Gate D: D0–D5 gennemført, D6 cron-PR i review — Issue #89)
+**Sidst opdateret:** 2026-12-01 (projektoverdragelse til Claude som projektleder; P0-diagnose)
 
 ## Branch / HEAD
 
-- **Production `main`:** `0722653d022bfbf3c0c739c1f497064df0aeb379` (merge af PR #90), deploy success.
-- **D6:** branch `feat/gate-d6-cron-89` fra `0722653`. Head-SHA og CI står i PR'en. **Ikke merget.**
+- **Production `main`:** `93f31dfb0f885b0ac111c0e68b0387a9dc0b63f7` (merge af PR #97, 2026-10-30).
+- **Åbne PR'er:** #99 `fix/conversion-drift-diagnostics` (drift-årsag, Issue #98) og denne docs-PR.
+  Head-SHA og CI står i PR'erne. **Intet merget.**
 
-## Production-tilstand (efter D5)
+## Production-tilstand (read-only, 2026-12-01)
 
-`conversion_measurement_state`: `ACTIVE`, kontrakt 3, `measurement_started_at` = `last_successful_sync_at`
-= 2026-09-28T15:36:05.111Z, `sync_generation` 1. Én `SUCCEEDED` baseline-kørsel (2.690 observeret,
-0 optaget). Kohorte 2.690 rækker (2.522 `PRE_START_EXISTING`, 168 `ELIGIBLE_PENDING`). Ingen cron endnu.
-Detaljer og verifikation: kommentarerne på Issue #89.
-
-## D6 (denne PR)
-
-- `vercel.json`: én cron, GET `/api/internal/conversion/sync`, `0 3 * * *` (UTC; Hobby: 03:00–03:59).
-- `cronConfig.test.ts`: kun én cron, rigtig route med CRON_SECRET-handler, Hobby-gyldigt dagligt udtryk,
-  STALE (36 t) > værste rettidige afstand (25 t) og < én udeblevet kørsel (48 t).
-- `syncRoute.test.ts`: dublet-levering efter hinanden er idempotent.
-- Runbook D6: Vercel-fakta, kontrol efter merge, overvågning, opdagelse af manglende sync, pause
-  (Disable Cron Jobs / `PAUSED`; Instant Rollback stopper ikke cron).
+`conversion_measurement_state`: `ACTIVE`, kontrakt 3, start 2026-09-28. 35 sync-kørsler i alt
+(20 `SUCCEEDED`, 15 `FAILED`). Sidste `SUCCEEDED` 2026-10-22 03:50 UTC; sidste kørsel 2026-11-07
+(`CONTRACT_DRIFT`). Appen i øvrigt i normal drift. Vercel: Hobby-plan, ingen log-historik ud over 1 time.
 
 ## Næste handling
 
-Afvent Rickos review af D6-PR'en. Efter merge: read-only kontrol af Cron Jobs i Vercel og af første
-daglige kørsel næste morgen. Ingen manuel sync, ingen dataændring uden eksplicit godkendelse.
+Se `docs/STATUS.md` § Næste handling. Ingen manuel sync, ingen HubSpot-/DB-write, ingen merge uden
+Rickos eksplicitte OK.
