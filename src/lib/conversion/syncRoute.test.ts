@@ -3,7 +3,7 @@
 // in-memory persistence, der spejler RPC-semantikken (lease, generation,
 // frys-regler, alt-eller-intet).
 import { describe, expect, it } from "vitest";
-import { handleConversionSyncRequest, type ConversionSyncEnv } from "./syncRoute";
+import { formatDrift, handleConversionSyncRequest, type ConversionSyncEnv } from "./syncRoute";
 import { createFixtureHubSpotAdapter, fixtureObservation, liveStagesFromContract, type HubSpotReadAdapter } from "./hubspotAdapter";
 import { createInMemoryConversionPersistence, type ConversionPersistence } from "./persistence";
 import { CONTRACT_VERSION, PIPELINE_STAGE_CONTRACT } from "./contract";
@@ -264,5 +264,25 @@ describe("fail-closed kilder og samtidighed — aldrig delvis commit", () => {
       throw new Error("SUPABASE_ENV_MISSING");
     };
     expect(await run(s)).toMatchObject({ status: 502, body: { result: "FAILED", errorCode: "UNKNOWN", auditRecorded: false } });
+  });
+});
+
+describe("formatDrift (Issue #98) — kompakt, PII-fri log-form", () => {
+  it("pipeline-niveau viser kategori og stage-id", () => {
+    expect(formatDrift({ level: "pipeline", reason: "stage_label_changed", stageId: "1098732870" })).toBe(
+      "pipeline:stage_label_changed:1098732870",
+    );
+    expect(formatDrift({ level: "pipeline", reason: "pipeline_archived" })).toBe("pipeline:pipeline_archived");
+  });
+
+  it("deal-niveau sorteres og small-cell-undertrykker 1–9", () => {
+    expect(
+      formatDrift({ level: "deal", byReason: { deal_stage_unknown: 3, deal_closed_flag_mismatch: 250 } }),
+    ).toBe("deal:deal_closed_flag_mismatch=250,deal_stage_unknown=<10");
+  });
+
+  it("ingen diagnose ⇒ null", () => {
+    expect(formatDrift(undefined)).toBeNull();
+    expect(formatDrift({ level: "deal", byReason: {} })).toBeNull();
   });
 });

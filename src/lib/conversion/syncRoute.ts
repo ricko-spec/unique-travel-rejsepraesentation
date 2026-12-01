@@ -24,7 +24,7 @@ import { isAuthorizedRequest } from "../analytics-bridge";
 import { SMALL_CELL_THRESHOLD } from "./contract";
 import type { HubSpotReadAdapter } from "./hubspotAdapter";
 import type { ConversionPersistence } from "./persistence";
-import { runConversionSync } from "./syncEngine";
+import { runConversionSync, type DriftDiagnostic } from "./syncEngine";
 import type { SyncRunErrorCode } from "./types";
 
 export type ConversionSyncEnv = {
@@ -51,7 +51,24 @@ export type ConversionSyncBody = {
   observed: number | null;
   /** false ⇒ FAILED-revisionsrækken kunne ikke skrives (eller kørslen blev afvist før en lease). */
   auditRecorded: boolean;
+  /**
+   * Kategorisk drift-årsag (Issue #98), fx `pipeline:stage_label_changed:1098732870`
+   * eller `deal:deal_closed_flag_mismatch=<10`. Kun kategorier, stage-id'er og
+   * small-cell-beskyttede antal — aldrig deal-id'er eller feltværdier.
+   */
+  drift?: string | null;
 };
+
+/** Kompakt, PII-fri tekstform af en DriftDiagnostic til svar og log-linje. */
+export function formatDrift(d: DriftDiagnostic | undefined): string | null {
+  if (!d) return null;
+  if (d.level === "pipeline") return d.stageId ? `pipeline:${d.reason}:${d.stageId}` : `pipeline:${d.reason}`;
+  const parts = Object.entries(d.byReason)
+    .filter(([, n]) => typeof n === "number" && n > 0)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([reason, n]) => `${reason}=${(n as number) < SMALL_CELL_THRESHOLD ? `<${SMALL_CELL_THRESHOLD}` : n}`);
+  return parts.length > 0 ? `deal:${parts.join(",")}` : null;
+}
 
 export type ConversionSyncResponse = { status: number; body: ConversionSyncBody };
 
@@ -133,6 +150,13 @@ export async function handleConversionSyncRequest(
   }
   return {
     status: statusFor(outcome.errorCode),
-    body: { result: "FAILED", errorCode: outcome.errorCode, baseline: null, observed: null, auditRecorded: outcome.auditRecorded },
+    body: {
+      result: "FAILED",
+      errorCode: outcome.errorCode,
+      baseline: null,
+      observed: null,
+      auditRecorded: outcome.auditRecorded,
+      drift: formatDrift(outcome.drift),
+    },
   };
 }

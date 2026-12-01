@@ -53,17 +53,46 @@ export type ValidatedObservation = {
  * umulig flag-kombination) er KONTRAKTDRIFT — sync-motoren afbryder da HELE
  * kørslen fail-closed; en enkelt deal "gættes" aldrig på plads.
  */
+/**
+ * Kategorisk årsag til at én observation er kontraktdrift (Issue #98). Kun en
+ * kategori — aldrig deal-id, bookingnummer eller andre feltværdier — så den kan
+ * logges og vises i operatør-dry-run uden PII.
+ */
+export type DealDriftReason =
+  | "deal_pipeline_mismatch"
+  | "deal_stage_unknown"
+  | "deal_closed_flag_mismatch"
+  | "deal_closed_won_without_closed";
+
+export const DEAL_DRIFT_REASONS: readonly DealDriftReason[] = [
+  "deal_pipeline_mismatch",
+  "deal_stage_unknown",
+  "deal_closed_flag_mismatch",
+  "deal_closed_won_without_closed",
+];
+
+/** null ⇔ observationen er gyldig mod kontrakten. Samme rækkefølge af kontroller som validateObservation. */
+export function observationDriftReason(
+  obs: HubSpotDealObservation,
+  contract: PipelineStageContract = PIPELINE_STAGE_CONTRACT,
+): DealDriftReason | null {
+  if (obs.pipelineId !== contract.pipelineId) return "deal_pipeline_mismatch";
+  const entry = Object.prototype.hasOwnProperty.call(contract.stages, obs.dealStageId)
+    ? contract.stages[obs.dealStageId]
+    : undefined;
+  if (!entry) return "deal_stage_unknown";
+  // v3: dealens hs_is_closed skal matche stagens lukke-flag fra live-metadata.
+  if (obs.hubspotClosed !== entry.closed) return "deal_closed_flag_mismatch";
+  if (classifyOutcomeSignal(obs).kind === "contract-drift") return "deal_closed_won_without_closed";
+  return null;
+}
+
 export function validateObservation(
   obs: HubSpotDealObservation,
   contract: PipelineStageContract = PIPELINE_STAGE_CONTRACT,
 ): { ok: true; value: ValidatedObservation } | { ok: false } {
-  if (obs.pipelineId !== contract.pipelineId) return { ok: false };
-  const entry = Object.prototype.hasOwnProperty.call(contract.stages, obs.dealStageId)
-    ? contract.stages[obs.dealStageId]
-    : undefined;
-  if (!entry) return { ok: false };
-  // v3: dealens hs_is_closed skal matche stagens lukke-flag fra live-metadata.
-  if (obs.hubspotClosed !== entry.closed) return { ok: false };
+  if (observationDriftReason(obs, contract) !== null) return { ok: false };
+  const entry = contract.stages[obs.dealStageId];
   const stageClass = entry.class;
   const signal = classifyOutcomeSignal(obs);
   if (signal.kind === "contract-drift") return { ok: false };
@@ -95,28 +124,59 @@ export function verifyStageContract(
   live: { pipelineId: string; pipelineArchived: boolean; stages: readonly LiveStage[] },
   contract: PipelineStageContract = PIPELINE_STAGE_CONTRACT,
 ): { ok: true } | { ok: false; code: "CONTRACT_DRIFT" | "CONTRACT_INCOMPLETE" } {
-  if (live.pipelineId !== contract.pipelineId) return { ok: false, code: "CONTRACT_DRIFT" };
-  if (live.pipelineArchived !== false) return { ok: false, code: "CONTRACT_DRIFT" };
-  if (stageContractViolation(contract)) return { ok: false, code: "CONTRACT_DRIFT" };
+  const d = diagnoseStageContract(live, contract);
+  if (d === null) return { ok: true };
+  return { ok: false, code: d.reason === "contract_incomplete" ? "CONTRACT_INCOMPLETE" : "CONTRACT_DRIFT" };
+}
+
+/**
+ * Kategorisk årsag til pipeline-niveau-drift (Issue #98). `stageId` er HubSpots
+ * stage-id — metadata, ikke dealdata, og må committes/logges (ACCESS_MATRIX).
+ */
+export type StageDriftReason =
+  | "pipeline_id_mismatch"
+  | "pipeline_archived"
+  | "contract_internally_invalid"
+  | "live_stage_duplicate"
+  | "stage_missing_live"
+  | "stage_unknown_live"
+  | "stage_closed_changed"
+  | "stage_label_changed"
+  | "stage_display_order_changed"
+  | "stage_archived_changed"
+  | "contract_incomplete";
+
+export type StageDriftDiagnosis = { reason: StageDriftReason; stageId?: string };
+
+/** null ⇔ live matcher kontrakten. Første afvigelse vinder (samme rækkefølge som før). */
+export function diagnoseStageContract(
+  live: { pipelineId: string; pipelineArchived: boolean; stages: readonly LiveStage[] },
+  contract: PipelineStageContract = PIPELINE_STAGE_CONTRACT,
+): StageDriftDiagnosis | null {
+  if (live.pipelineId !== contract.pipelineId) return { reason: "pipeline_id_mismatch" };
+  if (live.pipelineArchived !== false) return { reason: "pipeline_archived" };
+  if (stageContractViolation(contract)) return { reason: "contract_internally_invalid" };
   const liveIds = live.stages.map((s) => s.id);
   const liveSet = new Set(liveIds);
-  if (liveSet.size !== liveIds.length) return { ok: false, code: "CONTRACT_DRIFT" };
+  if (liveSet.size !== liveIds.length) return { reason: "live_stage_duplicate" };
   for (const id of Object.keys(contract.stages)) {
-    if (!liveSet.has(id)) return { ok: false, code: "CONTRACT_DRIFT" };
+    if (!liveSet.has(id)) return { reason: "stage_missing_live", stageId: id };
   }
   for (const s of live.stages) {
     if (!Object.prototype.hasOwnProperty.call(contract.stages, s.id)) {
-      return { ok: false, code: contract.complete ? "CONTRACT_DRIFT" : "CONTRACT_INCOMPLETE" };
+      return { reason: contract.complete ? "stage_unknown_live" : "contract_incomplete", stageId: s.id };
     }
     // v3: ændret lukke-flag, navn, placering eller arkivstatus på en kendt stage er kontraktdrift.
     const e = contract.stages[s.id];
-    if (e.closed !== s.closed) return { ok: false, code: "CONTRACT_DRIFT" };
-    if (typeof s.label !== "string" || normalizeStageLabel(e.label) !== normalizeStageLabel(s.label)) return { ok: false, code: "CONTRACT_DRIFT" };
-    if (e.displayOrder !== s.displayOrder) return { ok: false, code: "CONTRACT_DRIFT" };
-    if (e.archived !== s.archived) return { ok: false, code: "CONTRACT_DRIFT" };
+    if (e.closed !== s.closed) return { reason: "stage_closed_changed", stageId: s.id };
+    if (typeof s.label !== "string" || normalizeStageLabel(e.label) !== normalizeStageLabel(s.label)) {
+      return { reason: "stage_label_changed", stageId: s.id };
+    }
+    if (e.displayOrder !== s.displayOrder) return { reason: "stage_display_order_changed", stageId: s.id };
+    if (e.archived !== s.archived) return { reason: "stage_archived_changed", stageId: s.id };
   }
-  if (!contract.complete) return { ok: false, code: "CONTRACT_INCOMPLETE" };
-  return { ok: true };
+  if (!contract.complete) return { reason: "contract_incomplete" };
+  return null;
 }
 
 export function isTerminal(state: ExistingCohortState): boolean {

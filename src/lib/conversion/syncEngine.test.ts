@@ -102,9 +102,81 @@ describe("konfiguration og tilstand afvises FØR læsning og skrivning", () => {
   it("repo-kontrakten v3 mod en live stage-liste, der ikke matcher ⇒ FAILED CONTRACT_DRIFT, ingen kohorte", async () => {
     const p = createInMemoryConversionPersistence({ measurementState: ARMED });
     const res = await runConversionSync(adapter([deal("1")]), p, { ...opts(T0), stageContract: undefined });
-    expect(res).toEqual({ ok: false, errorCode: "CONTRACT_DRIFT", auditRecorded: true });
+    expect(res).toEqual({
+      ok: false,
+      errorCode: "CONTRACT_DRIFT",
+      auditRecorded: true,
+      drift: { level: "pipeline", reason: "stage_missing_live", stageId: "1098732865" },
+    });
     expect(p.getSyncRuns().map((r) => [r.status, r.errorCode])).toEqual([["FAILED", "CONTRACT_DRIFT"]]);
     expect(p.getAllCohortRows().size).toBe(0);
+  });
+});
+
+describe("drift-diagnose (Issue #98) — kategorisk, PII-fri, stadig fail-closed", () => {
+  const renamed = LIVE_STAGES.map((s) => (s.id === STAGES.sold ? { ...s, label: "Solgt (ny tekst)" } : s));
+
+  it("omdøbt stage ⇒ pipeline:stage_label_changed med stage-id, ingen kohorte", async () => {
+    const { p, setClock } = await started();
+    setClock(T1);
+    const res = await runConversionSync(adapter([deal("1")], { stages: renamed }), p, opts(T1));
+    expect(res).toMatchObject({ ok: false, errorCode: "CONTRACT_DRIFT", drift: { level: "pipeline", reason: "stage_label_changed", stageId: STAGES.sold } });
+    expect(p.getSyncRuns().at(-1)).toMatchObject({ status: "FAILED", errorCode: "CONTRACT_DRIFT" });
+  });
+
+  it("ændret isClosed / displayOrder / archived på en kendt stage giver hver sin kategori", async () => {
+    const cases: [Partial<(typeof LIVE_STAGES)[number]>, string][] = [
+      [{ closed: false }, "stage_closed_changed"],
+      [{ displayOrder: 42 }, "stage_display_order_changed"],
+      [{ archived: true }, "stage_archived_changed"],
+    ];
+    for (const [patch, reason] of cases) {
+      const { p, setClock } = await started();
+    setClock(T1);
+      const stages = LIVE_STAGES.map((s) => (s.id === STAGES.sold ? { ...s, ...patch } : s));
+      const res = await runConversionSync(adapter([deal("1")], { stages }), p, opts(T1));
+      expect(res).toMatchObject({ ok: false, errorCode: "CONTRACT_DRIFT", drift: { level: "pipeline", reason, stageId: STAGES.sold } });
+    }
+  });
+
+  it("ny live-stage ⇒ stage_unknown_live", async () => {
+    const { p, setClock } = await started();
+    setClock(T1);
+    const stages = [...LIVE_STAGES, { id: "ny-stage", closed: false, label: "Ny", displayOrder: 99, archived: false }];
+    const res = await runConversionSync(adapter([deal("1")], { stages }), p, opts(T1));
+    expect(res).toMatchObject({ ok: false, drift: { level: "pipeline", reason: "stage_unknown_live", stageId: "ny-stage" } });
+  });
+
+  it("deal-niveau: ALLE afvigelser tælles pr. kategori, men kørslen fejler stadig lukket", async () => {
+    const { p, setClock } = await started();
+    setClock(T1);
+    const res = await runConversionSync(
+      adapter([
+        deal("ok"),
+        deal("a", { dealStageId: STAGES.quote, hubspotClosed: true }),
+        deal("b", { dealStageId: STAGES.quote, hubspotClosed: true }),
+        deal("c", { dealStageId: "findes-ikke" }),
+        deal("d", { dealStageId: STAGES.quote, hubspotClosed: false, hubspotClosedWon: true }),
+      ]),
+      p,
+      opts(T1),
+    );
+    expect(res).toEqual({
+      ok: false,
+      errorCode: "CONTRACT_DRIFT",
+      auditRecorded: true,
+      drift: { level: "deal", byReason: { deal_closed_flag_mismatch: 2, deal_stage_unknown: 1, deal_closed_won_without_closed: 1 } },
+    });
+    expect(p.getSyncRuns().at(-1)).toMatchObject({ status: "FAILED", errorCode: "CONTRACT_DRIFT" });
+  });
+
+  it("diagnosen indeholder aldrig deal-id'er eller nøgler", async () => {
+    const { p, setClock } = await started();
+    setClock(T1);
+    const res = await runConversionSync(adapter([deal("hemmelig-deal-4711", { dealStageId: "x" })]), p, opts(T1));
+    const text = JSON.stringify(res);
+    expect(text).not.toContain("hemmelig-deal-4711");
+    expect(text).not.toMatch(/[0-9a-f]{32,}/);
   });
 });
 
