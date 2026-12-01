@@ -1,0 +1,97 @@
+import { describe, expect, it } from "vitest";
+import {
+  FORBIDDEN_INCLUSION_PHRASES,
+  includeDraftAreaGuides,
+  matchAreaGuide,
+  normalizeAreaKey,
+  resolveHotelAreaGuides,
+  type AreaGuide,
+} from "./area-guides";
+import { AREA_GUIDES } from "@/content/area-guides";
+
+const g = (slug: string, aliases: string[], approved = true, country = "Japan"): AreaGuide => ({
+  slug, country, name: slug, aliases, intro: "x", experiences: [], approved,
+});
+const GUIDES = [g("tokyo", ["Tokyo"]), g("fuji", ["Kawaguchiko", "Fujikawaguchiko"]), g("draft", ["Nara"], false)];
+const PROD = { includeDrafts: false };
+
+describe("normalizeAreaKey", () => {
+  it("ignorerer store/små bogstaver, diakritika og whitespace", () => {
+    expect(normalizeAreaKey("  Tōdai-ji  ")).toBe("todai-ji");
+    expect(normalizeAreaKey("KYOTO")).toBe("kyoto");
+  });
+});
+
+describe("matchAreaGuide — fail-closed", () => {
+  it("matcher eksakt alias på et komma-segment", () => {
+    expect(matchAreaGuide("Tokyo, Japan", "Japan", GUIDES, PROD)?.slug).toBe("tokyo");
+    expect(matchAreaGuide("Fujikawaguchiko", "Japan", GUIDES, PROD)?.slug).toBe("fuji");
+  });
+  it("gætter aldrig på delstrenge", () => {
+    expect(matchAreaGuide("Tokyo Bay Area", "Japan", GUIDES, PROD)).toBeNull();
+    expect(matchAreaGuide("Nara Park Hotel", "Japan", GUIDES, { includeDrafts: true })).toBeNull();
+  });
+  it("kræver at rejsens destination nævner guidens land", () => {
+    expect(matchAreaGuide("Tokyo", "Thailand", GUIDES, PROD)).toBeNull();
+    expect(matchAreaGuide("Tokyo", "Japan & Korea, Rep. Korea", GUIDES, PROD)?.slug).toBe("tokyo");
+    expect(matchAreaGuide("Tokyo", "Japanese Alps", GUIDES, PROD)).toBeNull();
+  });
+  it("ikke-godkendte guides vises kun når udkast er tilladt", () => {
+    expect(matchAreaGuide("Nara", "Japan", GUIDES, PROD)).toBeNull();
+    expect(matchAreaGuide("Nara", "Japan", GUIDES, { includeDrafts: true })).toMatchObject({ slug: "draft", draft: true });
+  });
+  it("tom/manglende location eller destination ⇒ null", () => {
+    expect(matchAreaGuide(null, "Japan", GUIDES, PROD)).toBeNull();
+    expect(matchAreaGuide("Tokyo", null, GUIDES, PROD)).toBeNull();
+  });
+});
+
+describe("resolveHotelAreaGuides", () => {
+  it("viser et område kun ved første hotel", () => {
+    const r = resolveHotelAreaGuides([{ location: "Tokyo" }, { location: "Kawaguchiko" }, { location: "Tokyo, Japan" }], "Japan", GUIDES, PROD);
+    expect(r.map((x) => x?.slug ?? null)).toEqual(["tokyo", "fuji", null]);
+  });
+});
+
+describe("includeDraftAreaGuides", () => {
+  it("aldrig i production, kun preview/udvikling", () => {
+    expect(includeDraftAreaGuides({ VERCEL_ENV: "production", NODE_ENV: "development" })).toBe(false);
+    expect(includeDraftAreaGuides({ VERCEL_ENV: "preview" })).toBe(true);
+    expect(includeDraftAreaGuides({ NODE_ENV: "development" })).toBe(true);
+    expect(includeDraftAreaGuides({ NODE_ENV: "production" })).toBe(false);
+  });
+});
+
+describe("indholdet i AREA_GUIDES", () => {
+  it("unikke slugs og ingen alias deles mellem to guides i samme land", () => {
+    const slugs = AREA_GUIDES.map((a) => a.slug);
+    expect(new Set(slugs).size).toBe(slugs.length);
+    const seen = new Map<string, string>();
+    for (const a of AREA_GUIDES) {
+      for (const alias of a.aliases) {
+        const k = `${a.country}|${normalizeAreaKey(alias)}`;
+        expect(seen.get(k) ?? a.slug, `alias "${alias}"`).toBe(a.slug);
+        seen.set(k, a.slug);
+      }
+    }
+  });
+  it("ingen tekst antyder inklusion, booking eller garanti", () => {
+    for (const a of AREA_GUIDES) {
+      const text = normalizeAreaKey([a.intro, ...a.experiences, a.note ?? ""].join(" "));
+      for (const phrase of FORBIDDEN_INCLUSION_PHRASES) expect(text, `${a.slug}: "${phrase}"`).not.toContain(phrase);
+    }
+  });
+  it("korte tekster: intro ≤ 400 tegn, højst 4 oplevelser", () => {
+    for (const a of AREA_GUIDES) {
+      expect(a.intro.length, a.slug).toBeLessThanOrEqual(400);
+      expect(a.experiences.length, a.slug).toBeLessThanOrEqual(4);
+    }
+  });
+  it("matcher alle overnatningsområder fra de eksisterende Japan-rejser (aggregat 2026-12-01)", () => {
+    const observed = ["Tokyo", "Kyoto", "Fujikawaguchiko", "Osaka", "Kyoto, Japan", "Toyama", "Kanazawa", "Tokyo, Japan", "Tsuruga", "Yamanashi", "Matsumoto", "Gotemba, Japan", "Osaka, Japan", "Kawaguchiko", "Takayama", "Kobe", "Hiroshima", "Ishigaki"];
+    for (const loc of observed) expect(matchAreaGuide(loc, "Japan", AREA_GUIDES, { includeDrafts: true }), loc).not.toBeNull();
+  });
+  it("er alle udkast indtil godkendelse (production viser intet endnu)", () => {
+    expect(AREA_GUIDES.every((a) => a.approved === false)).toBe(true);
+  });
+});

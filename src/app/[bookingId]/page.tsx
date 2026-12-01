@@ -10,6 +10,8 @@ import { Hero } from "@/components/trip/Hero";
 import { TripDetails } from "@/components/trip/TripDetails";
 import { Timeline } from "@/components/trip/Timeline";
 import { Hotels } from "@/components/trip/Hotels";
+import { includeDraftAreaGuides, resolveHotelAreaGuides } from "@/lib/area-guides";
+import { AREA_GUIDES } from "@/content/area-guides";
 import { PriceAndNote } from "@/components/trip/PriceAndNote";
 import { ContactCTA } from "@/components/trip/ContactCTA";
 import { Footer } from "@/components/trip/Footer";
@@ -135,7 +137,12 @@ export default async function TripPage({ params }: { params: { bookingId: string
         <TripDetails trip={trip} />
         <Timeline itinerary={trip.itinerary} />
         <DestinationGallery images={galleryImages} destination={trip.destination} />
-        <Hotels hotels={trip.hotels} />
+        <Hotels
+          hotels={trip.hotels}
+          areaGuides={resolveHotelAreaGuides(trip.hotels, trip.destination, AREA_GUIDES, {
+            includeDrafts: includeDraftAreaGuides({ VERCEL_ENV: process.env.VERCEL_ENV, NODE_ENV: process.env.NODE_ENV }),
+          })}
+        />
         <PriceAndNote trip={trip} />
         <ContactCTA trip={trip} />
         <Footer />
