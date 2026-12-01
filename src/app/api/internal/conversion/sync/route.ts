@@ -40,7 +40,7 @@ export async function GET(req: Request) {
     },
   );
   // Kun kategoriske felter i loggen (Vercel-logs er den primære fejlalarm ud over admin).
-  const line = `[conversion-sync] result=${body.result} code=${body.errorCode ?? "-"} baseline=${body.baseline ?? "-"} audit=${body.auditRecorded}`;
+  const line = `[conversion-sync] result=${body.result} code=${body.errorCode ?? "-"} baseline=${body.baseline ?? "-"} audit=${body.auditRecorded} drift=${body.drift ?? "-"}`;
   if (status >= 400 && status !== 401) console.error(line);
   else console.info(line);
   return NextResponse.json(body, { status, headers: NO_STORE_HEADERS });

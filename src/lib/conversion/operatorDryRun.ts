@@ -22,6 +22,7 @@ import type { HubSpotReadAdapter } from "./hubspotAdapter";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ConversionPersistence } from "./persistence";
 import { runConversionSync, type DryRunSummary } from "./syncEngine";
+import { formatDrift } from "./syncRoute";
 import type { SyncRunErrorCode } from "./types";
 
 export type RowCounts = { state: number; cohort: number; runs: number };
@@ -98,6 +99,8 @@ export type OperatorDryRunReport = {
   verdict: "PASS" | "FAIL";
   errorCode: SyncRunErrorCode | "PRECHECK_FAILED" | "POSTCHECK_FAILED" | "WRITE_ATTEMPTED" | "ROWS_CHANGED" | null;
   stageContract: "MATCH" | "CONTRACT_DRIFT" | "CONTRACT_INCOMPLETE" | "NOT_REACHED";
+  /** Kategorisk drift-årsag (Issue #98) — samme PII-fri form som sync-routens log. */
+  drift: string | null;
   isBaseline: boolean | null;
   observed: number | null;
   enrolled: number | null;
@@ -147,6 +150,7 @@ export async function runOperatorDryRun(deps: {
     verdict: "FAIL",
     errorCode: null,
     stageContract: "NOT_REACHED",
+    drift: null,
     isBaseline: null,
     observed: null,
     enrolled: null,
@@ -206,6 +210,7 @@ export async function runOperatorDryRun(deps: {
     report.errorCode = outcome.errorCode;
     if (outcome.errorCode === "CONTRACT_DRIFT" || outcome.errorCode === "CONTRACT_INCOMPLETE") {
       report.stageContract = outcome.errorCode;
+      report.drift = formatDrift(outcome.drift);
     }
   }
 
@@ -259,7 +264,7 @@ export function formatOperatorReport(r: OperatorDryRunReport): string[] {
       : safeCount10(r.booked);
   const lines = [
     `VERDICT: ${r.verdict}${r.errorCode ? ` (${r.errorCode})` : ""}`,
-    `stage-kontrakt: ${r.stageContract}`,
+    `stage-kontrakt: ${r.stageContract}${r.drift ? ` (${r.drift})` : ""}`,
     `side-/total-konsistens: ${r.stageContract === "MATCH" && r.observed !== null ? "PASS" : r.errorCode === "TOTAL_MISMATCH" || r.errorCode === "PAGE_INCONSISTENT" || r.errorCode === "DUPLICATE_DEAL" ? "FAIL" : "IKKE VURDERET"}`,
     `baseline-klassifikation: ${r.isBaseline === null ? "—" : r.isBaseline ? "ja" : "nej"}`,
     `observeret i alt: ${safeCount10(r.observed)}`,

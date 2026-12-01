@@ -22,8 +22,12 @@ import {
   computeSharedBookingMatchKeys,
   markUnobservedConflicts,
   reduceDealCohort,
+  diagnoseStageContract,
+  observationDriftReason,
   validateObservation,
   verifyStageContract,
+  type DealDriftReason,
+  type StageDriftReason,
   type ValidatedObservation,
 } from "./classify";
 import { computeBookingKeyForConversion, computeDealKey, secretsAreUsable, validateBookingNumber } from "./dealKey";
@@ -48,6 +52,15 @@ export type DryRunSummary = {
   outcomeConflicts: number;
 };
 
+/**
+ * Kategorisk diagnose af CONTRACT_DRIFT/CONTRACT_INCOMPLETE (Issue #98). Kun
+ * kategori, HubSpot stage-id (metadata) og antal — aldrig deal-id'er, nøgler,
+ * bookingnumre eller feltværdier.
+ */
+export type DriftDiagnostic =
+  | { level: "pipeline"; reason: StageDriftReason; stageId?: string }
+  | { level: "deal"; byReason: Partial<Record<DealDriftReason, number>> };
+
 export type SyncRunOutcome =
   | { ok: true; dryRun: boolean; isBaseline: boolean; counts: CommitCounts; dryRunSummary?: DryRunSummary }
   | {
@@ -55,6 +68,8 @@ export type SyncRunOutcome =
       errorCode: SyncRunErrorCode;
       /** false hvis FAILED-revisionsrækken IKKE kunne skrives (eller kørslen blev afvist før en lease). */
       auditRecorded: boolean;
+      /** Kun ved CONTRACT_DRIFT/CONTRACT_INCOMPLETE fra kontraktkontrollen. */
+      drift?: DriftDiagnostic;
     };
 
 const MAX_PAGES = 2000;
@@ -78,7 +93,7 @@ function mapAdapterFailure(reason: AdapterFailureReason): SyncRunErrorCode {
   }
 }
 
-type Failure = { ok: false; code: SyncRunErrorCode };
+type Failure = { ok: false; code: SyncRunErrorCode; drift?: DriftDiagnostic };
 
 async function readAllDeals(adapter: HubSpotReadAdapter): Promise<{ ok: true; observations: HubSpotDealObservation[] } | Failure> {
   const observations: HubSpotDealObservation[] = [];
@@ -161,15 +176,16 @@ export async function runConversionSync(
     syncGeneration = begin.syncGeneration;
   }
 
-  const fail = async (code: SyncRunErrorCode): Promise<SyncRunOutcome> => {
-    if (runId === null) return { ok: false, errorCode: code, auditRecorded: false };
+  const fail = async (code: SyncRunErrorCode, drift?: DriftDiagnostic): Promise<SyncRunOutcome> => {
+    const withDrift = drift ? { drift } : {};
+    if (runId === null) return { ok: false, errorCode: code, auditRecorded: false, ...withDrift };
     let recorded = false;
     try {
       recorded = (await persistence.failSyncRun({ runId, errorCode: code })).ok;
     } catch {
       recorded = false;
     }
-    return { ok: false, errorCode: code, auditRecorded: recorded };
+    return { ok: false, errorCode: code, auditRecorded: recorded, ...withDrift };
   };
 
   try {
@@ -180,7 +196,7 @@ export async function runConversionSync(
       isBaseline,
       contract,
     });
-    if (!result.ok) return await fail(result.code);
+    if (!result.ok) return await fail(result.code, result.drift);
 
     if (dryRun || runId === null) {
       return { ok: true, dryRun: true, isBaseline, counts: countRows(result.rows, now), dryRunSummary: summarize(result.rows) };
@@ -257,8 +273,13 @@ async function classifyAll(
     return { ok: false, code: "NETWORK_ERROR" };
   }
   if (!live.ok) return { ok: false, code: mapAdapterFailure(live.reason) };
-  const verified = verifyStageContract({ pipelineId: live.pipelineId, pipelineArchived: live.pipelineArchived, stages: live.stages }, ctx.contract);
-  if (!verified.ok) return { ok: false, code: verified.code };
+  const liveContract = { pipelineId: live.pipelineId, pipelineArchived: live.pipelineArchived, stages: live.stages };
+  const verified = verifyStageContract(liveContract, ctx.contract);
+  if (!verified.ok) {
+    const d = diagnoseStageContract(liveContract, ctx.contract);
+    const drift: DriftDiagnostic | undefined = d ? { level: "pipeline", ...d } : undefined;
+    return { ok: false, code: verified.code, ...(drift ? { drift } : {}) };
+  }
 
   const read = await readAllDeals(hubspot);
   if (!read.ok) return read;
@@ -269,6 +290,15 @@ async function classifyAll(
   const persisted = await persistence.loadAllCohortStates();
   if (!persisted.ok) return { ok: false, code: persisted.code };
   if (ctx.isBaseline && persisted.states.size > 0) return { ok: false, code: "COMMIT_REJECTED" };
+
+  // Pas 0 (Issue #98): tæl ALLE deal-niveau-afvigelser pr. kategori, så en
+  // fejlet kørsel kan diagnosticeres. Fail-closed som før — én afvigelse er nok.
+  const dealDrift: Partial<Record<DealDriftReason, number>> = {};
+  for (const obs of read.observations) {
+    const reason = observationDriftReason(obs, ctx.contract);
+    if (reason !== null) dealDrift[reason] = (dealDrift[reason] ?? 0) + 1;
+  }
+  if (Object.keys(dealDrift).length > 0) return { ok: false, code: "CONTRACT_DRIFT", drift: { level: "deal", byReason: dealDrift } };
 
   // Pas 1: validér hver observation mod kontrakten og beregn nøgler.
   type Prepared = {

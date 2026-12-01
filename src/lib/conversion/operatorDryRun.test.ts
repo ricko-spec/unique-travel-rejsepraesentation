@@ -129,6 +129,9 @@ describe("runOperatorDryRun", () => {
       ...SECRETS,
     });
     expect(r).toMatchObject({ verdict: "FAIL", stageContract: "CONTRACT_DRIFT", writeAttempts: 0, rowsUnchanged: true });
+    // Issue #98: rapporten siger HVILKEN kontrol der fejlede — kun kategori + stage-id.
+    expect(r.drift).toBe("pipeline:stage_missing_live:1098732865");
+    expect(formatOperatorReport(r).join("\n")).toContain("stage-kontrakt: CONTRACT_DRIFT (pipeline:stage_missing_live:1098732865)");
   });
 });
 
@@ -137,6 +140,7 @@ describe("formatOperatorReport — kun small-cell-sikre aggregater", () => {
     verdict: "PASS" as const,
     errorCode: null,
     stageContract: "MATCH" as const,
+    drift: null,
     isBaseline: true,
     observed: 2600,
     enrolled: 0,
