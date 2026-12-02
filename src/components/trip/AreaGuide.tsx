@@ -1,11 +1,11 @@
 import type { ResolvedAreaGuide } from "@/lib/area-guides";
 
-// Issue #101 — "Om <område>" under hotelopholdet. Visuelt adskilt fra hotellets
+// Issue #101: "Om <område>" under hotelpunktet i rejseplanen. Visuelt adskilt fra hotellets
 // egne (TravelWire-)data, og med fast fodnote om at intet her er inkluderet.
 // <details> giver foldning uden JavaScript og er tilgængeligt som standard.
 export function AreaGuide({ guide }: { guide: ResolvedAreaGuide }) {
   return (
-    <div className="mx-7 mb-5 mt-1 p-4 bg-sand-page/60 border border-sand rounded-lg" data-area-guide={guide.slug}>
+    <div className="mt-4 p-4 bg-sand-page/60 border border-sand rounded-lg" data-area-guide={guide.slug}>
       <div className="text-xs uppercase tracking-wider text-gold mb-2 font-medium">
         Om {guide.name}
         {guide.draft && (

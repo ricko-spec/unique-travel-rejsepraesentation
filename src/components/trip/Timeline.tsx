@@ -10,8 +10,18 @@ import type {
 import { timelineToggleLabel } from "@/lib/format";
 import { hasSeaplaneSignal } from "@/lib/transfer-chips";
 import { SectionHeader } from "./SectionHeader";
+import { AreaGuide } from "./AreaGuide";
+import type { ResolvedAreaGuide } from "@/lib/area-guides";
 
-function TimelineItem({ item, defaultOpen }: { item: ItineraryItem; defaultOpen?: boolean }) {
+function TimelineItem({
+  item,
+  defaultOpen,
+  areaGuide,
+}: {
+  item: ItineraryItem;
+  defaultOpen?: boolean;
+  areaGuide?: ResolvedAreaGuide | null;
+}) {
   const [open, setOpen] = useState(!!defaultOpen);
   // Issue #48: konservativ, data-drevet markør — kun når title/details/chips
   // faktisk nævner vandflyver/seaplane (se hasSeaplaneSignal). Ingen inferens
@@ -96,6 +106,8 @@ function TimelineItem({ item, defaultOpen }: { item: ItineraryItem; defaultOpen?
             </div>
           </>
         )}
+
+        {areaGuide && <AreaGuide guide={areaGuide} />}
       </div>
     </div>
   );
@@ -160,14 +172,21 @@ function FlightContent({ expand }: { expand: FlightExpand }) {
   );
 }
 
-export function Timeline({ itinerary }: { itinerary: ItineraryItem[] }) {
+export function Timeline({
+  itinerary,
+  areaGuides = [],
+}: {
+  itinerary: ItineraryItem[];
+  /** Issue #101: samme rækkefølge som itinerary; null = ingen områdeguide. */
+  areaGuides?: (ResolvedAreaGuide | null)[];
+}) {
   return (
     <section id="rejseplan">
       <SectionHeader label="Rejseplan" />
       <div className="timeline">
         <div className="tl-track">
-          {itinerary.map((item) => (
-            <TimelineItem key={item.id} item={item} />
+          {itinerary.map((item, i) => (
+            <TimelineItem key={item.id} item={item} areaGuide={areaGuides[i] ?? null} />
           ))}
         </div>
       </div>
