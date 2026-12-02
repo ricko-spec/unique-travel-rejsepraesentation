@@ -104,3 +104,34 @@ export const FORBIDDEN_INCLUSION_PHRASES = [
   "garanteret",
   "garanti",
 ] as const;
+
+/**
+ * Rejseplan-varianten (Rickos ønske 2026-12-02): områdeguiden vises i
+ * tidslinjen under hotelpunktet, ikke i hotelafsnittet. Hotelpunkter har ingen
+ * location, så vi finder hotellet via navnet: hotelnavnet (normaliseret, mindst
+ * 4 tegn) skal indgå i punktets titel. Længste navn vinder; intet match giver
+ * ingen boks. Et område vises kun ved første hotelpunkt i rejseplanen.
+ */
+export function resolveTimelineAreaGuides(
+  itinerary: readonly { type: string; title?: string | null }[],
+  hotels: readonly { name?: string | null; location?: string | null }[],
+  destination: string | null | undefined,
+  guides: readonly AreaGuide[],
+  opts: { includeDrafts: boolean },
+): (ResolvedAreaGuide | null)[] {
+  const named = hotels
+    .map((h) => ({ key: normalizeAreaKey(h.name ?? ""), location: h.location }))
+    .filter((h) => h.key.length >= 4)
+    .sort((a, b) => b.key.length - a.key.length);
+  const seen = new Set<string>();
+  return itinerary.map((item) => {
+    if (item.type !== "hotel" || !item.title) return null;
+    const title = normalizeAreaKey(item.title);
+    const hotel = named.find((h) => title.includes(h.key));
+    if (!hotel) return null;
+    const g = matchAreaGuide(hotel.location, destination, guides, opts);
+    if (!g || seen.has(g.slug)) return null;
+    seen.add(g.slug);
+    return g;
+  });
+}

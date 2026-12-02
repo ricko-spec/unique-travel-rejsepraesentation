@@ -5,6 +5,7 @@ import {
   matchAreaGuide,
   normalizeAreaKey,
   resolveHotelAreaGuides,
+  resolveTimelineAreaGuides,
   type AreaGuide,
 } from "./area-guides";
 import { AREA_GUIDES } from "@/content/area-guides";
@@ -99,5 +100,28 @@ describe("indholdet i AREA_GUIDES", () => {
       const text = [a.name, a.intro, ...a.experiences, a.note ?? ""].join(" ");
       expect(text, a.slug).not.toMatch(/[\u2013\u2014]/);
     }
+  });
+});
+
+describe("resolveTimelineAreaGuides (boksen i rejseplanen)", () => {
+  const hotels = [
+    { name: "Hotel Sakura", location: "Tokyo, Japan" },
+    { name: "Lake View Inn", location: "Kawaguchiko" },
+  ];
+  const ti = (type: string, title: string) => ({ type, title });
+  it("finder hotellet via navnet i titlen og viser kun ved første ophold", () => {
+    const r = resolveTimelineAreaGuides(
+      [ti("flight", "Fly til Tokyo"), ti("hotel", "Hotel Sakura, Tokyo"), ti("transfer", "Tog"), ti("hotel", "Lake View Inn"), ti("hotel", "Hotel Sakura")],
+      hotels, "Japan", GUIDES, PROD,
+    );
+    expect(r.map((x) => x?.slug ?? null)).toEqual([null, "tokyo", null, "fuji", null]);
+  });
+  it("ukendt hotel, ikke-hotelpunkt eller forkert land giver ingen boks", () => {
+    expect(resolveTimelineAreaGuides([ti("hotel", "Ukendt Hotel")], hotels, "Japan", GUIDES, PROD)).toEqual([null]);
+    expect(resolveTimelineAreaGuides([ti("activity", "Hotel Sakura")], hotels, "Japan", GUIDES, PROD)).toEqual([null]);
+    expect(resolveTimelineAreaGuides([ti("hotel", "Hotel Sakura")], hotels, "Thailand", GUIDES, PROD)).toEqual([null]);
+  });
+  it("korte hotelnavne (under 4 tegn) bruges ikke til matching", () => {
+    expect(resolveTimelineAreaGuides([ti("hotel", "Inn i Tokyo")], [{ name: "Inn", location: "Tokyo" }], "Japan", GUIDES, PROD)).toEqual([null]);
   });
 });
