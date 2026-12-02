@@ -3,13 +3,13 @@
 > Kort hand-off til næste session — **overskrives** ved meningsfulde milepæle (se `docs/WORKING_MODE.md` §5).
 > Ikke en anmodning om godkendelse. Operationel status (hvad er live) står i `docs/STATUS.md`.
 
-**Sidst opdateret:** 2026-12-01 (projektoverdragelse til Claude som projektleder; P0-diagnose)
+**Sidst opdateret:** 2026-12-02 (PR #99, #100 og #102 merget; områdeguide Japan live)
 
 ## Branch / HEAD
 
-- **Production `main`:** `93f31dfb0f885b0ac111c0e68b0387a9dc0b63f7` (merge af PR #97, 2026-10-30).
-- **Åbne PR'er:** #99 `fix/conversion-drift-diagnostics` (drift-årsag, Issue #98) og denne docs-PR.
-  Head-SHA og CI står i PR'erne. **Intet merget.**
+- **Production `main`:** `14a8abd` (PR #102, områdeguide i rejseplanen). Forrige: `93f31df` (PR #97).
+- **Merget 2026-12-02 med Rickos OK:** #99 (drift-diagnose), #100 (docs/roller), #102 (områdeguide Japan).
+- **Åben:** Issue #98 (P0) afventer Rickos read-only stage-metadata og Vercel cron-kontrol.
 
 ## Production-tilstand (read-only, 2026-12-01)
 
