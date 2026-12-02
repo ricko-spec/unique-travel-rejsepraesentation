@@ -2,7 +2,7 @@
 
 > Læs denne før hver arbejdsrunde. Kort og operationel — fuld PR-historik står i GitHub
 > (lukkede PR'er, commits, diffs), ikke her. Opdatér ved hvert milepæl.
-> Sidst opdateret: **2026-12-01** (projektleder: Claude — overdraget fra ChatGPT samme dag)
+> Sidst opdateret: **2026-12-02** (projektleder: Claude, overdraget fra ChatGPT 2026-12-01)
 
 ## Nu
 
@@ -11,6 +11,11 @@
   korrekt Merpris/Besparelse/Prisforskel (PR #97) er live. Verificér altid mod
   [commits på main](https://github.com/ricko-spec/unique-travel-rejsepraesentation/commits/main) og
   [Vercel-deploys](https://vercel.com/unique-travel/unique-travel-rejsepraesentation/deployments).
+- **Live 2026-12-02 (`main` @ `14a8abd`):** PR #99 (kategorisk drift-årsag i konverteringssync),
+  PR #100 (docs/roller) og PR #102 (**Områdeguide Japan**, Issue #101). Japan-rejseplaner viser nu
+  "Om <område>" under hotelpunktet i rejseplanen for 24 godkendte områder (godkendt af Christian og
+  Mille). Hotelafsnittet er uændret. Ét mellemliggende production-deploy fejlede på et midlertidigt
+  Google Fonts-hentefejl i `next/font`; næste deploy med samme kode blev READY.
 - **Brug (read-only, 2026-12-01):** appen bruges dagligt — 34–43 nye rejser/uge i november. DB: 10
   profiler, 611 rejser, 17 destinationer.
 - **P0 — konverteringsmålingen står stille** ([Issue #98](https://github.com/ricko-spec/unique-travel-rejsepraesentation/issues/98)):
