@@ -18,7 +18,7 @@ export function AreaGuide({ guide }: { guide: ResolvedAreaGuide }) {
       {guide.experiences.length > 0 && (
         <details className="mt-3 group">
           <summary className="cursor-pointer list-none inline-flex items-center gap-1 text-xs uppercase tracking-wider text-rainforest/80 border-b border-rainforest/25 pb-0.5 hover:text-gold hover:border-gold/60 transition-colors">
-            Det kan I opleve
+            Idéer til jeres tid i {guide.name}
             <span aria-hidden="true" className="text-gold transition-transform group-open:rotate-180">⌄</span>
           </summary>
           <ul className="mt-2 space-y-1 text-sm text-grey-text">

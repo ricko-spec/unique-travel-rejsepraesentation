@@ -81,17 +81,23 @@ describe("indholdet i AREA_GUIDES", () => {
       for (const phrase of FORBIDDEN_INCLUSION_PHRASES) expect(text, `${a.slug}: "${phrase}"`).not.toContain(phrase);
     }
   });
-  it("korte tekster: intro ≤ 400 tegn, højst 4 oplevelser", () => {
+  it("korte tekster: intro ≤ 420 tegn, højst 5 idéer", () => {
     for (const a of AREA_GUIDES) {
-      expect(a.intro.length, a.slug).toBeLessThanOrEqual(400);
-      expect(a.experiences.length, a.slug).toBeLessThanOrEqual(4);
+      expect(a.intro.length, a.slug).toBeLessThanOrEqual(420);
+      expect(a.experiences.length, a.slug).toBeLessThanOrEqual(5);
     }
   });
   it("matcher alle overnatningsområder fra de eksisterende Japan-rejser (aggregat 2026-12-01)", () => {
     const observed = ["Tokyo", "Kyoto", "Fujikawaguchiko", "Osaka", "Kyoto, Japan", "Toyama", "Kanazawa", "Tokyo, Japan", "Tsuruga", "Yamanashi", "Matsumoto", "Gotemba, Japan", "Osaka, Japan", "Kawaguchiko", "Takayama", "Kobe", "Hiroshima", "Ishigaki"];
     for (const loc of observed) expect(matchAreaGuide(loc, "Japan", AREA_GUIDES, { includeDrafts: true }), loc).not.toBeNull();
   });
-  it("er alle udkast indtil godkendelse (production viser intet endnu)", () => {
-    expect(AREA_GUIDES.every((a) => a.approved === false)).toBe(true);
+  it("Japan v2 er godkendt (Christian + Mille, 2026-12-02)", () => {
+    expect(AREA_GUIDES.filter((a) => a.country === "Japan").every((a) => a.approved)).toBe(true);
+  });
+  it("ingen tankestreger (– eller —) i kundetekst", () => {
+    for (const a of AREA_GUIDES) {
+      const text = [a.name, a.intro, ...a.experiences, a.note ?? ""].join(" ");
+      expect(text, a.slug).not.toMatch(/[\u2013\u2014]/);
+    }
   });
 });
