@@ -221,7 +221,7 @@ describe("migration 014 — anvendelse, idempotens og kontraktløft", () => {
     await expect(db.exec(SQL_014)).rejects.toThrow(/CONVERSION_014_REQUIRES_013/);
   });
 
-  it("ingen singleton-række ⇒ opretter ingen; default bliver 3 = CONTRACT_VERSION", { timeout: TIMEOUT }, async () => {
+  it("ingen singleton-række ⇒ opretter ingen; default bliver 3 (015 løfter videre til 4)", { timeout: TIMEOUT }, async () => {
     const db = await freshDb();
     await db.exec(SQL_014);
     expect(await stateRow(db)).toEqual([]);
@@ -229,8 +229,9 @@ describe("migration 014 — anvendelse, idempotens og kontraktløft", () => {
       `select column_default from information_schema.columns
         where table_name = 'conversion_measurement_state' and column_name = 'contract_version'`,
     );
-    expect(def.rows[0].column_default).toBe(String(CONTRACT_VERSION));
-    expect(CONTRACT_VERSION).toBe(3);
+    // 014 løfter til 3; runtime-kontrakten er siden løftet til 4 af migration 015.
+    expect(def.rows[0].column_default).toBe("3");
+    expect(CONTRACT_VERSION).toBe(4);
     // Genkørsel er en no-op.
     await db.exec(SQL_014);
     expect(await stateRow(db)).toEqual([]);

@@ -18,8 +18,16 @@
 // CLOSED_NO_QUOTE. Production-DB'ens default er bevidst stadig 2, så enhver
 // non-dry-run fejler lukket (CONTRACT_VERSION_MISMATCH) indtil en senere,
 // separat reviewet aktiveringsgate løfter versionen.
+// v4 (Issue #98, 2026-12-07): Unique Travel omlagde i HubSpot (mellem 22. og 23.
+// okt. 2026) trinene FØR tilbud: "Forsøgt kontaktet (1)", "Forsøgt kontaktet (2)"
+// og "Følg op" er fjernet; "Skal screenes", "Afventer svar" og "Lead klar /
+// godkendt" er tilføjet; "Assigned" er flyttet fra plads 1 til 4. Verificeret
+// mod live-metadata (Get-ConversionStageMetadata.ps1, kørt af Ricko 2026-12-07).
+// Alle tre nye stages er PRE_QUOTE og åbne; QUOTE_OR_LATER- og udfaldsstages er
+// uændrede, så klassifikationen af eksisterende kohorterækker er uændret.
+// Migration 015 løfter conversion_measurement_state.contract_version 3 → 4.
 
-export const CONTRACT_VERSION = 3;
+export const CONTRACT_VERSION = 4;
 
 /** Unique Travels HubSpot deal-pipeline. Live-bekræftet, Gate A §3.1 og Gate C1. */
 export const HUBSPOT_PIPELINE_ID = "754595640";
@@ -93,10 +101,10 @@ export const PIPELINE_STAGE_CONTRACT: PipelineStageContract = {
   complete: true,
   stages: {
     "1098732865": { class: "PRE_QUOTE", closed: false, label: "Lead (Aktive)", displayOrder: 0, archived: false },
-    "1098732866": { class: "PRE_QUOTE", closed: false, label: "Assigned", displayOrder: 1, archived: false },
-    "1169086048": { class: "PRE_QUOTE", closed: false, label: "Forsøgt kontaktet (1)", displayOrder: 2, archived: false },
-    "1400145244": { class: "PRE_QUOTE", closed: false, label: "Forsøgt kontaktet (2)", displayOrder: 3, archived: false },
-    "1110279228": { class: "PRE_QUOTE", closed: false, label: "Følg op", displayOrder: 4, archived: false },
+    "1465224523": { class: "PRE_QUOTE", closed: false, label: "Skal screenes", displayOrder: 1, archived: false },
+    "1465224524": { class: "PRE_QUOTE", closed: false, label: "Afventer svar", displayOrder: 2, archived: false },
+    "1465224525": { class: "PRE_QUOTE", closed: false, label: "Lead klar / godkendt", displayOrder: 3, archived: false },
+    "1098732866": { class: "PRE_QUOTE", closed: false, label: "Assigned", displayOrder: 4, archived: false },
     "1098732867": { class: "PRE_QUOTE", closed: false, label: "Lav tilbud", displayOrder: 5, archived: false },
     [STAGE_QUOTE_SENT]: { class: "QUOTE_OR_LATER", closed: false, label: "Tilbud sendt", displayOrder: 6, archived: false },
     [STAGE_UPDATED_QUOTE]: { class: "QUOTE_OR_LATER", closed: false, label: "Opdateret tilbud", displayOrder: 7, archived: false },
