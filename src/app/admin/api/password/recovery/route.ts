@@ -39,7 +39,9 @@ export async function POST(req: Request) {
     );
   }
 
-  const origin = req.headers.get("origin") ?? new URL(req.url).origin;
+  // aldrig Origin-headeren. Production bruger
+  // en fast admin-origin; preview/lokal bruger deploymentets egen URL.
+  const origin = recoveryRedirectOrigin(process.env.VERCEL_ENV, req.url);
   const { error } = await getSupabaseAnon().auth.resetPasswordForEmail(email, {
     redirectTo: `${origin}/admin/reset-password`,
   });
@@ -72,4 +74,10 @@ export async function POST(req: Request) {
   });
 
   return NextResponse.json({ ok: true, message: GENERIC_MESSAGE });
+}
+
+const PRODUCTION_ADMIN_ORIGIN = "https://rejseplaner.uniquetravel.dk";
+
+function recoveryRedirectOrigin(vercelEnv: string | undefined, requestUrl: string): string {
+  return vercelEnv === "production" ? PRODUCTION_ADMIN_ORIGIN : new URL(requestUrl).origin;
 }

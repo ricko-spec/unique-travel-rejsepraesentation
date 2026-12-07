@@ -157,8 +157,6 @@ export async function POST(req: Request) {
     }
 
     console.log("[POST /api/trips] Upserting", {
-      slug,
-      booking_no: trip.bookingNo,
       destination: trip.destination,
       wasUpdate,
       env: envDiagnostics(),

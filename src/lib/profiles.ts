@@ -63,14 +63,38 @@ export async function updateOwnProfile(
     .maybeSingle();
 
   if (error) {
-    console.error("[profiles] updateOwnProfile", error);
-    return { ok: false, status: 500, error: error.message };
+    // rådgivernavnet er unikt (migration 016).
+    if (error.code === "23505") {
+      return { ok: false, status: 409, error: "Rådgivernavnet bruges allerede af en anden profil. Kontakt Ricko." };
+    }
+    console.error("[profiles] updateOwnProfile", error.code ?? "ukendt");
+    return { ok: false, status: 500, error: "Profilen kunne ikke gemmes." };
   }
   return { ok: true, profile: (data as Profile | null) ?? null };
 }
 
+/** Escaper LIKE-jokertegn, så rådgivernavnet matches bogstaveligt. */
+export function escapeLikePattern(s: string): string {
+  return s.replace(/[\\%_]/g, (c) => `\\${c}`);
+}
+
+/**
+ * præcis ét entydigt match, ellers intet.
+ * Sammenligner normaliseret (trim + små bogstaver), så et match aldrig afhænger
+ * af LIKE-semantik eller af rækkefølgen af flere rækker.
+ */
+export function pickUniqueAdvisorMatch<T extends { advisor_match_name: string | null }>(
+  rows: readonly T[] | null | undefined,
+  advisor: string,
+): T | null {
+  const key = advisor.trim().toLowerCase();
+  if (!key) return null;
+  const hits = (rows ?? []).filter((r) => (r.advisor_match_name ?? "").trim().toLowerCase() === key);
+  return hits.length === 1 ? hits[0] : null;
+}
+
 // Slår trip.advisor (navnet fra TravelWire-PDF'en) op i profiles.advisor_match_name
-// (case-insensitivt) og kopierer email + phone ind på trip'en. Bruger service-role,
+// (case-insensitivt, bogstaveligt, kun entydigt match) og kopierer email + phone ind på trip'en. Bruger service-role,
 // fordi RLS ellers kun ville give adgang til den indloggede brugers egen profil.
 // Ingen match → felterne sættes til null + en warning logges.
 export async function enrichAdvisorContact(trip: Trip): Promise<Trip> {
@@ -84,19 +108,21 @@ export async function enrichAdvisorContact(trip: Trip): Promise<Trip> {
     const { data, error } = await supabase
       .from("profiles")
       .select("email, phone, advisor_match_name")
-      .ilike("advisor_match_name", advisor)
-      .limit(1);
+      .ilike("advisor_match_name", escapeLikePattern(advisor))
+      .limit(5);
 
     if (error) {
       console.warn(`[enrichAdvisorContact] Opslag fejlede for "${advisor}": ${error.message}`);
       return { ...trip, advisorEmail: null, advisorPhone: null };
     }
 
-    const match = data?.[0] as { email: string | null; phone: string | null } | undefined;
+    const match = pickUniqueAdvisorMatch(
+      data as { email: string | null; phone: string | null; advisor_match_name: string | null }[] | null,
+      advisor,
+    );
     if (!match) {
-      console.warn(
-        `[enrichAdvisorContact] Ingen profil matcher advisor "${advisor}" (booking ${trip.bookingNo}) — advisorEmail/advisorPhone sat til null.`,
-      );
+      // ingen bookingnumre i logs.
+      console.warn(`[enrichAdvisorContact] Intet entydigt profilmatch for rådgivernavnet; kontaktfelter sat til null.`);
       return { ...trip, advisorEmail: null, advisorPhone: null };
     }
 

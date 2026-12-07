@@ -92,7 +92,8 @@ export async function POST(req: Request, { params }: { params: { id: string } })
       action: "intro_edited",
       resource: row.slug,
       metadata: {
-        booking_no: row.booking_no,
+        // trip-id i stedet for bookingnummer (= kundens oplåsningskode).
+        trip_id: row.id,
         before_len: before.length,
         after_len: intro.length,
         before_fp: fingerprint(before),
