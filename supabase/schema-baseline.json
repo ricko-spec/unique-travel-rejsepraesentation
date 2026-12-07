@@ -1500,6 +1500,10 @@
       "name": "profiles_advisor_match_idx"
     },
     {
+      "def": "CREATE UNIQUE INDEX profiles_advisor_match_name_unique ON public.profiles USING btree (lower(btrim(advisor_match_name))) WHERE (NULLIF(btrim(advisor_match_name), ''::text) IS NOT NULL)",
+      "name": "profiles_advisor_match_name_unique"
+    },
+    {
       "def": "CREATE UNIQUE INDEX profiles_pkey ON public.profiles USING btree (id)",
       "name": "profiles_pkey"
     },

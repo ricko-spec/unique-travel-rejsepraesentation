@@ -2,7 +2,7 @@
 
 > Læs denne før hver arbejdsrunde. Kort og operationel — fuld PR-historik står i GitHub
 > (lukkede PR'er, commits, diffs), ikke her. Opdatér ved hvert milepæl.
-> Sidst opdateret: **2026-12-02** (projektleder: Claude, overdraget fra ChatGPT 2026-12-01)
+> Sidst opdateret: **2026-12-07** (projektleder: Claude, overdraget fra ChatGPT 2026-12-01)
 
 ## Nu
 
@@ -18,13 +18,14 @@
   Google Fonts-hentefejl i `next/font`; næste deploy med samme kode blev READY.
 - **Brug (read-only, 2026-12-01):** appen bruges dagligt — 34–43 nye rejser/uge i november. DB: 10
   profiler, 611 rejser, 17 destinationer.
-- **P0 — konverteringsmålingen står stille** ([Issue #98](https://github.com/ricko-spec/unique-travel-rejsepraesentation/issues/98)):
-  målingen blev startet 2026-09-28 (Gate D, Issue #89) og D6-cron (PR #91) er merget. Sidste
-  `SUCCEEDED` 2026-10-22; derefter `CONTRACT_DRIFT` dagligt 23/10–31/10 og 7/11; ingen registrerede
-  kørsler 1/11–6/11 og efter 7/11. Ændringen er sket på HubSpot-siden (ingen kode-/deploy-ændring
-  22.→23. okt.). Diagnose-PR: [#99](https://github.com/ricko-spec/unique-travel-rejsepraesentation/pull/99)
-  (kategorisk drift-årsag, ingen DDL). Næste skridt kræver Ricko: read-only stage-metadata og
-  Vercel cron-/usage-kontrol.
+- **P0 konverteringsmåling, kontrakt rettet** ([Issue #98](https://github.com/ricko-spec/unique-travel-rejsepraesentation/issues/98)):
+  årsagen var en omlægning af HubSpots pre-quote-stages 22.–23. okt. Rettet med kontrakt v4
+  (PR #104) og migration 015, begge live; state `ACTIVE`, kontrakt 4. Resterende: cron kalder
+  endpointet dagligt, men der oprettes ingen kørsler (afvist før lease). Undersøges 2026-12-08.
+  Kendt hul: deals der fik tilbud og lukkede mellem 23/10 og genstart er ikke med.
+- **Hærdning (2026-12-07, PR #105 + migration 016, live):** strammere EXECUTE-grants på
+  rate-limit-funktionen, unikt `advisor_match_name`, entydigt rådgivermatch, færre bookingnumre i
+  logs/audit, fast recovery-origin i production.
 - **P1 — kontaktknap mangler for kunder:** `ContactCTA` vises kun, når rejsens rådgiver matcher en
   profil med e-mail. Pr. 2026-12-01 har **2 sælgerprofiler intet `advisor_match_name`**, så **61
   rejser fra de sidste 60 dage vises uden kontaktmulighed**; yderligere 126 rejser mangler telefon

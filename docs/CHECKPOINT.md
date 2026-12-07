@@ -3,13 +3,14 @@
 > Kort hand-off til næste session — **overskrives** ved meningsfulde milepæle (se `docs/WORKING_MODE.md` §5).
 > Ikke en anmodning om godkendelse. Operationel status (hvad er live) står i `docs/STATUS.md`.
 
-**Sidst opdateret:** 2026-12-02 (PR #99, #100 og #102 merget; områdeguide Japan live)
+**Sidst opdateret:** 2026-12-07 (PR #103, #104 og #105 merget; migration 015 og 016 live)
 
 ## Branch / HEAD
 
 - **Production `main`:** `14a8abd` (PR #102, områdeguide i rejseplanen). Forrige: `93f31df` (PR #97).
 - **Merget 2026-12-02 med Rickos OK:** #99 (drift-diagnose), #100 (docs/roller), #102 (områdeguide Japan).
-- **Åben:** Issue #98 (P0) afventer Rickos read-only stage-metadata og Vercel cron-kontrol.
+- **Merget derefter med Rickos OK:** #103, #104 (kontrakt v4 + migration 015), #105 (hærdning + migration 016).
+- **Åben:** cron afvises før lease (ingen run-rækker); tjek 2026-12-08 05:20 Kbh.
 
 ## Production-tilstand (read-only, 2026-12-01)
 
