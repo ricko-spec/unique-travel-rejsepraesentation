@@ -13,10 +13,10 @@ import { createInMemoryConversionPersistence } from "./persistence";
 /** Live-metadata (displayOrder · id · label · isClosed). */
 const LIVE: [number, string, string, boolean][] = [
   [0, "1098732865", "Lead (Aktive)", false],
-  [1, "1098732866", "Assigned", false],
-  [2, "1169086048", "Forsøgt kontaktet (1)", false],
-  [3, "1400145244", "Forsøgt kontaktet (2)", false],
-  [4, "1110279228", "Følg op", false],
+  [1, "1465224523", "Skal screenes", false],
+  [2, "1465224524", "Afventer svar", false],
+  [3, "1465224525", "Lead klar / godkendt", false],
+  [4, "1098732866", "Assigned", false],
   [5, "1098732867", "Lav tilbud", false],
   [6, "1098732868", "Tilbud sendt", false],
   [7, "1169407502", "Opdateret tilbud", false],
@@ -35,9 +35,9 @@ const LIVE: [number, string, string, boolean][] = [
 const EXPECTED: Record<string, StageClass> = {
   "Lead (Aktive)": "PRE_QUOTE",
   Assigned: "PRE_QUOTE",
-  "Forsøgt kontaktet (1)": "PRE_QUOTE",
-  "Forsøgt kontaktet (2)": "PRE_QUOTE",
-  "Følg op": "PRE_QUOTE",
+  "Skal screenes": "PRE_QUOTE",
+  "Afventer svar": "PRE_QUOTE",
+  "Lead klar / godkendt": "PRE_QUOTE",
   "Lav tilbud": "PRE_QUOTE",
   "Tilbud sendt": "QUOTE_OR_LATER",
   "Opdateret tilbud": "QUOTE_OR_LATER",
@@ -57,8 +57,8 @@ const idOf = (label: string) => LIVE.find((s) => s[2] === label)![1];
 const liveStages = LIVE.map(([displayOrder, id, label, closed]) => ({ id, closed, label, displayOrder, archived: false }));
 
 describe("stagekontrakt v3 — komplet og 1:1 med live-metadata", () => {
-  it("version 3, complete, pipeline 754595640 og præcis de 18 live-stages", () => {
-    expect(CONTRACT_VERSION).toBe(3);
+  it("version 4, complete, pipeline 754595640 og præcis de 18 live-stages (omlagt 22./23. okt. 2026)", () => {
+    expect(CONTRACT_VERSION).toBe(4);
     expect(PIPELINE_STAGE_CONTRACT.complete).toBe(true);
     expect(PIPELINE_STAGE_CONTRACT.pipelineId).toBe("754595640");
     expect(Object.keys(PIPELINE_STAGE_CONTRACT.stages).sort()).toEqual(LIVE.map((s) => s[1]).sort());
@@ -148,7 +148,7 @@ describe("reduceDealCohort v3 — ingen optagelse uden bevis for 'Tilbud sendt'"
     },
   );
 
-  it.each(["Lead (Aktive)", "Assigned", "Forsøgt kontaktet (1)", "Forsøgt kontaktet (2)", "Følg op", "Lav tilbud"])("%s ⇒ pending (tilbud ikke sendt endnu)", (label) => {
+  it.each(["Lead (Aktive)", "Skal screenes", "Afventer svar", "Lead klar / godkendt", "Assigned", "Lav tilbud"])("%s ⇒ pending (tilbud ikke sendt endnu)", (label) => {
     expect(reduce(label, false).eligibilityStatus).toBe("ELIGIBLE_PENDING");
     expect(reduce(label, true).eligibilityStatus).toBe("ELIGIBLE_PENDING");
   });

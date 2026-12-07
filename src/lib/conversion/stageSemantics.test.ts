@@ -17,10 +17,10 @@ import { runConversionSync } from "./syncEngine";
 /** Live-metadata fra Issue #84 (displayOrder · id · label · isClosed · archived). */
 const LIVE: [number, string, string, boolean][] = [
   [0, "1098732865", "Lead (Aktive)", false],
-  [1, "1098732866", "Assigned", false],
-  [2, "1169086048", "Forsøgt kontaktet (1)", false],
-  [3, "1400145244", "Forsøgt kontaktet (2)", false],
-  [4, "1110279228", "Følg op", false],
+  [1, "1465224523", "Skal screenes", false],
+  [2, "1465224524", "Afventer svar", false],
+  [3, "1465224525", "Lead klar / godkendt", false],
+  [4, "1098732866", "Assigned", false],
   [5, "1098732867", "Lav tilbud", false],
   [6, "1098732868", "Tilbud sendt", false],
   [7, "1169407502", "Opdateret tilbud", false],
@@ -124,7 +124,7 @@ describe("rename ⇒ CONTRACT_DRIFT", () => {
     ["Tilbud sendt", "Tilbud afsendt"],
     ["Lav tilbud", "Tilbud sendt (kladde)"],
     ["Screenet", "Kvalificeret"],
-    ["Følg op", "Folg op"],
+    ["Afventer svar", "Afventer svar fra kunde"],
     ["Dubletter", "Dubletter/arkiv"],
   ])("%s → %s", async (from, to) => {
     expect(await verifyVia((p) => void (stage(p, from).label = to))).toEqual({ ok: false, code: "CONTRACT_DRIFT" });
@@ -133,8 +133,8 @@ describe("rename ⇒ CONTRACT_DRIFT", () => {
 
   it("stage-id genbrugt til en anden betydning (to labels byttet) ⇒ CONTRACT_DRIFT", async () => {
     const r = await verifyVia((p) => {
-      stage(p, "Følg op").label = "__tmp";
-      stage(p, "Tilbud sendt").label = "Følg op";
+      stage(p, "Afventer svar").label = "__tmp";
+      stage(p, "Tilbud sendt").label = "Afventer svar";
       stage(p, "__tmp").label = "Tilbud sendt";
     });
     expect(r).toEqual({ ok: false, code: "CONTRACT_DRIFT" });
@@ -146,7 +146,7 @@ describe("rename ⇒ CONTRACT_DRIFT", () => {
     const r = await verifyVia((p) => {
       stage(p, "På rejse").label = "På rejse".normalize("NFD");
       stage(p, "Tilbud sendt").label = "  Tilbud   sendt ";
-      stage(p, "Følg op").label = "Følg\top";
+      stage(p, "Afventer svar").label = "Afventer\tsvar";
     });
     expect(r).toEqual({ ok: true });
   });
