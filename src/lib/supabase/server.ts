@@ -70,6 +70,13 @@ function assertServiceRoleKey(key: string): void {
   }
 }
 
+/**
+ * Server-side Supabase-kald må aldrig gå gennem Next.js' data cache (som på
+ * Vercel overlever deploys). Uden dette kunne en GET-route genafspille gamle
+ * svar, også for RPC'er via POST, uden at ramme databasen.
+ */
+export const noStoreFetch: typeof fetch = (input, init) => fetch(input, { ...init, cache: "no-store" });
+
 export function getSupabaseAnon(): SupabaseClient {
   const { url, anonKey } = readEnv();
   if (!anonKey) {
@@ -77,6 +84,7 @@ export function getSupabaseAnon(): SupabaseClient {
   }
   return createClient(validateUrl(url), anonKey, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    global: { fetch: noStoreFetch },
   });
 }
 
@@ -92,6 +100,7 @@ export function getSupabaseService(): SupabaseClient {
   return createClient(validateUrl(url), serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
     global: {
+      fetch: noStoreFetch,
       headers: {
         apikey: serviceKey,
         Authorization: `Bearer ${serviceKey}`,

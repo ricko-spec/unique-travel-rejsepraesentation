@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { unstable_noStore as noStore } from "next/cache";
 import { getSupabaseService } from "@/lib/supabase/server";
 import { createHubSpotLiveAdapter } from "@/lib/conversion/hubspotLiveAdapter";
 import { supabaseConversionPersistence } from "@/lib/conversion/persistence";
@@ -20,11 +21,16 @@ import { handleConversionSyncRequest } from "@/lib/conversion/syncRoute";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+// Issue #98: cron-kørslen fik svar fra Next.js' data cache i stedet for live
+// Supabase/HubSpot. Alle tre værn står her, ud over no-store på selve klienterne.
+export const fetchCache = "force-no-store";
+export const revalidate = 0;
 export const maxDuration = 300;
 
 const NO_STORE_HEADERS = { "Cache-Control": "no-store" } as const;
 
 export async function GET(req: Request) {
+  noStore();
   const { status, body } = await handleConversionSyncRequest(
     req.headers.get("authorization"),
     {

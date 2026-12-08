@@ -44,7 +44,7 @@ export const MAX_PAGE_SIZE = 200;
 export const MIN_REQUEST_INTERVAL_MS = 250;
 export const REQUEST_TIMEOUT_MS = 20_000;
 
-type FetchLike = (url: string, init: { method: "GET" | "POST"; headers: Record<string, string>; body?: string; signal?: AbortSignal }) => Promise<{
+type FetchLike = (url: string, init: { method: "GET" | "POST"; headers: Record<string, string>; body?: string; signal?: AbortSignal; cache: "no-store" }) => Promise<{
   status: number;
   json: () => Promise<unknown>;
 }>;
@@ -89,6 +89,8 @@ export function createHubSpotLiveAdapter(options: {
     try {
       res = await fetchImpl(url, {
         method,
+        // Aldrig Next.js' data cache: målingen skal altid læse HubSpot live.
+        cache: "no-store",
         headers: {
           Authorization: `Bearer ${token}`,
           Accept: "application/json",

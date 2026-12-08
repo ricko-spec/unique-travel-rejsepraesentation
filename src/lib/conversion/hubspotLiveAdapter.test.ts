@@ -17,13 +17,13 @@ const TWO_STAGES = [
   { id: "1169407502", label: "Opdateret tilbud", displayOrder: 1, archived: false, metadata: { isClosed: "false" } },
 ];
 
-type Call = { url: string; method: string; headers: Record<string, string>; body: unknown };
+type Call = { url: string; method: string; headers: Record<string, string>; body: unknown; cache?: string };
 type Resp = { status: number; json?: unknown; throwJson?: boolean };
 
 function fakeFetch(responder: (call: Call, index: number) => Resp | "throw") {
   const calls: Call[] = [];
-  const fetchImpl = async (url: string, init: { method: string; headers: Record<string, string>; body?: string }) => {
-    const call = { url, method: init.method, headers: init.headers, body: init.body ? JSON.parse(init.body) : undefined };
+  const fetchImpl = async (url: string, init: { method: string; headers: Record<string, string>; body?: string; cache?: string }) => {
+    const call = { url, method: init.method, headers: init.headers, body: init.body ? JSON.parse(init.body) : undefined, cache: init.cache };
     calls.push(call);
     const r = responder(call, calls.length - 1);
     if (r === "throw") throw new Error("ECONNRESET secret-ish detail");
@@ -87,6 +87,7 @@ describe("createHubSpotLiveAdapter — fastlåst API-grænse", () => {
     for (const c of calls) {
       expect(c.headers.Authorization).toBe(`Bearer ${TOKEN}`);
       expect(new URL(c.url).search).toBe(""); // ingen query-parametre (fx propertiesWithHistory/associations)
+      expect(c.cache).toBe("no-store"); // Issue #98: aldrig Next.js' data cache
     }
   });
 
