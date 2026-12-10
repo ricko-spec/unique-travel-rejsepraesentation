@@ -2,7 +2,7 @@
 
 > Læs denne før hver arbejdsrunde. Kort og operationel — fuld PR-historik står i GitHub
 > (lukkede PR'er, commits, diffs), ikke her. Opdatér ved hvert milepæl.
-> Sidst opdateret: **2026-12-07** (projektleder: Claude, overdraget fra ChatGPT 2026-12-01)
+> Sidst opdateret: **2026-12-09** (projektleder: Claude, overdraget fra ChatGPT 2026-12-01)
 
 ## Nu
 
@@ -18,11 +18,16 @@
   Google Fonts-hentefejl i `next/font`; næste deploy med samme kode blev READY.
 - **Brug (read-only, 2026-12-01):** appen bruges dagligt — 34–43 nye rejser/uge i november. DB: 10
   profiler, 611 rejser, 17 destinationer.
-- **P0 konverteringsmåling, kontrakt rettet** ([Issue #98](https://github.com/ricko-spec/unique-travel-rejsepraesentation/issues/98)):
-  årsagen var en omlægning af HubSpots pre-quote-stages 22.–23. okt. Rettet med kontrakt v4
-  (PR #104) og migration 015, begge live; state `ACTIVE`, kontrakt 4. Resterende: cron kalder
-  endpointet dagligt, men der oprettes ingen kørsler (afvist før lease). Undersøges 2026-12-08.
-  Kendt hul: deals der fik tilbud og lukkede mellem 23/10 og genstart er ikke med.
+- **Konverteringsmåling kører igen** ([Issue #98](https://github.com/ricko-spec/unique-travel-rejsepraesentation/issues/98)):
+  to årsager. (1) HubSpots pre-quote-stages blev omlagt 22.-23. okt.: rettet med kontrakt v4
+  (PR #104) og migration 015. (2) Cron-routen fik svar fra Next.js' data cache (overlever deploys),
+  også for RPC'er via POST, så kørslen ramte aldrig DB'en: rettet med no-store (PR #106).
+  Første `SUCCEEDED` siden 22/10: 2026-12-09 03:50 UTC, 3.573 deals observeret, kontrakt 4.
+  Kendt hul: deals der fik tilbud og lukkede mellem 23/10 og 9/12 er ikke med.
+- **Skrifttyper (PR #107, 2026-12-08):** production viste Times 2.-8. dec. (fejlet Google
+  Fonts-hent + genbrugt build-cache). Fontfiler ligger nu i `src/fonts` (next/font/local).
+- **Dagligt driftstjek:** planlagt opgave hver morgen 06:23 (production, fonte, cron, deploys,
+  runtime-fejl, Supabase-advisors); mail til Ricko kun ved problemer.
 - **Hærdning (2026-12-07, PR #105 + migration 016, live):** strammere EXECUTE-grants på
   rate-limit-funktionen, unikt `advisor_match_name`, entydigt rådgivermatch, færre bookingnumre i
   logs/audit, fast recovery-origin i production.
