@@ -1147,6 +1147,42 @@ section { width: 100%; }
   .price-note { margin: 0; grid-column: 1 / -1; padding-top: 28px; border-top: 1px solid rgba(211, 167, 93, 0.3); }
 }
 
+/* Prisburgeren (2026-12-10): værdi efter prisen, så rejseplanen ikke slutter på et beløb. */
+.price--value .price-note { max-width: none; }
+.price-value {
+  margin-top: 28px;
+  padding-top: 28px;
+  border-top: 1px solid rgba(211, 167, 93, 0.3);
+  text-align: left;
+}
+.price-value-label {
+  color: var(--gold);
+  text-transform: uppercase;
+  letter-spacing: 0.28em;
+  font-size: 11px;
+  margin-bottom: 18px;
+}
+.price-value ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
+.price-value li { display: flex; gap: 14px; align-items: flex-start; font-size: 15px; line-height: 1.5; color: #f3efe6; }
+.price-value li svg { flex: none; margin-top: 3px; color: var(--gold); }
+.price-closing {
+  margin: 28px 0 0;
+  padding-top: 24px;
+  border-top: 1px solid rgba(211, 167, 93, 0.3);
+  font-family: var(--font-cormorant), serif;
+  font-style: italic;
+  font-size: clamp(24px, 3.4vw, 30px);
+  line-height: 1.25;
+  color: var(--gold);
+  text-align: center;
+}
+@media (min-width: 760px) {
+  .price.price--value { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 0 56px; }
+  .price--value .price-note { grid-column: auto; margin-top: 28px; }
+  .price-value { margin-top: 0; padding: 0 0 0 48px; border-top: 0; border-left: 1px solid rgba(211, 167, 93, 0.3); }
+  .price-closing { grid-column: 1 / -1; margin-top: 36px; }
+}
+
 /* ===== Note ===== */
 .note-wrap {
   padding: 0 28px;
