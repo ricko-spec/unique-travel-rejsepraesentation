@@ -17,23 +17,24 @@ import { runConversionSync } from "./syncEngine";
 /** Live-metadata fra Issue #84 (displayOrder · id · label · isClosed · archived). */
 const LIVE: [number, string, string, boolean][] = [
   [0, "1098732865", "Lead (Aktive)", false],
-  [1, "1465224523", "Skal screenes", false],
-  [2, "1465224524", "Afventer svar", false],
-  [3, "1465224525", "Lead klar / godkendt", false],
-  [4, "1098732866", "Assigned", false],
-  [5, "1098732867", "Lav tilbud", false],
-  [6, "1098732868", "Tilbud sendt", false],
-  [7, "1169407502", "Opdateret tilbud", false],
-  [8, "1098732870", "Solgt", true],
-  [9, "1419023367", "Solgt (I andet bookingnr.)", true],
-  [10, "1407668785", "Billetter sendt", true],
-  [11, "1354831680", "Afslag (Alle)", true],
-  [12, "1386314544", "Screenet", true],
-  [13, "1110279229", "På rejse", false],
-  [14, "1110279231", "Hjemvendt", false],
-  [15, "1110279230", "Aflyst rejse (Alle)", true],
-  [16, "1110279232", "Dubletter", true],
-  [17, "1110279233", "Test Leads", true],
+  [1, "1512591884", "Møde booket (AI)", false],
+  [2, "1465224523", "Skal screenes", false],
+  [3, "1465224524", "Afventer svar", false],
+  [4, "1465224525", "Lead klar / godkendt", false],
+  [5, "1098732866", "Assigned", false],
+  [6, "1098732867", "Lav tilbud", false],
+  [7, "1098732868", "Tilbud sendt", false],
+  [8, "1169407502", "Opdateret tilbud", false],
+  [9, "1098732870", "Solgt", true],
+  [10, "1419023367", "Solgt (I andet bookingnr.)", true],
+  [11, "1407668785", "Billetter sendt", true],
+  [12, "1354831680", "Afslag (Alle)", true],
+  [13, "1386314544", "Screenet", true],
+  [14, "1110279229", "På rejse", false],
+  [15, "1110279231", "Hjemvendt", false],
+  [16, "1110279230", "Aflyst rejse (Alle)", true],
+  [17, "1110279232", "Dubletter", true],
+  [18, "1110279233", "Test Leads", true],
 ];
 const idOf = (label: string) => LIVE.find((s) => s[2] === label)![1];
 
@@ -176,7 +177,7 @@ describe("reorder ⇒ CONTRACT_DRIFT", () => {
   });
 
   it("én stage får et nyt displayOrder (hul/forskydning)", async () => {
-    expect(await verifyVia((p) => void (stage(p, "Test Leads").displayOrder = 18))).toEqual({ ok: false, code: "CONTRACT_DRIFT" });
+    expect(await verifyVia((p) => void (stage(p, "Test Leads").displayOrder = 19))).toEqual({ ok: false, code: "CONTRACT_DRIFT" });
   });
 
   it("rækkefølgen i JSON-arrayet alene er ikke drift — displayOrder er sandheden", async () => {

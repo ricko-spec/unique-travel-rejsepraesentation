@@ -59,7 +59,7 @@ const state = async (db: PGlite) => (await db.query<{ contract_version: number; 
 const versions = async (db: PGlite) => (await db.query<{ v: number }>("select contract_version v from public.conversion_deal_cohort order by deal_key")).rows.map((r) => r.v);
 
 describe("migration 015: kontrakt 3 → 4 på en aktiv måling", () => {
-  it("runtime-kontrakten er 4", () => expect(CONTRACT_VERSION).toBe(4));
+  it("runtime-kontrakten er mindst 4", () => expect(CONTRACT_VERSION).toBeGreaterThanOrEqual(4));
 
   it("løfter singleton og default til 4, rører ikke status eller rækker, og er idempotent", { timeout: TIMEOUT }, async () => {
     const db = await activeV3WithRows();

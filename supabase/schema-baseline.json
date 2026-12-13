@@ -212,7 +212,7 @@
     },
     {
       "column": "contract_version",
-      "default": "4",
+      "default": "5",
       "nullable": "NO",
       "table": "conversion_measurement_state",
       "type": "integer"
@@ -874,7 +874,7 @@
     },
     {
       "column": "contract_version",
-      "comment": "Skal være lig runtime CONTRACT_VERSION i src/lib/conversion/contract.ts (pt. 4, løftet af migration 015). Uoverensstemmelse ⇒ sync afvises (CONTRACT_VERSION_MISMATCH).",
+      "comment": "Skal være lig runtime CONTRACT_VERSION i src/lib/conversion/contract.ts (pt. 5, løftet af migration 017). Uoverensstemmelse ⇒ sync afvises (CONTRACT_VERSION_MISMATCH).",
       "table": "conversion_measurement_state"
     },
     {

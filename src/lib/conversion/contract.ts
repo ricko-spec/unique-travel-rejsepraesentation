@@ -26,8 +26,14 @@
 // Alle tre nye stages er PRE_QUOTE og åbne; QUOTE_OR_LATER- og udfaldsstages er
 // uændrede, så klassifikationen af eksisterende kohorterækker er uændret.
 // Migration 015 løfter conversion_measurement_state.contract_version 3 → 4.
+// v5 (2026-12-13): AI Booker (repo unique-travel-concierge, beslutning D-023) har
+// tilføjet stage "Møde booket (AI)" (1512591884) mellem "Lead (Aktive)" og
+// "Skal screenes". Den er åben og før tilbud (PRE_QUOTE); alle senere stages er
+// rykket én plads ned i displayOrder, men har uændret id, label, lukke-flag og
+// klasse. Verificeret mod live-metadata via Data Hub (HubSpot metadata discovery,
+// run 49109763682, 2026-12-13). Migration 017 løfter contract_version 4 → 5.
 
-export const CONTRACT_VERSION = 4;
+export const CONTRACT_VERSION = 5;
 
 /** Unique Travels HubSpot deal-pipeline. Live-bekræftet, Gate A §3.1 og Gate C1. */
 export const HUBSPOT_PIPELINE_ID = "754595640";
@@ -89,7 +95,7 @@ export type PipelineStageContract = {
 };
 
 /**
- * v3: komplet klassifikation af alle 18 live-stages i pipeline 754595640
+ * v3: komplet klassifikation af alle 18 (v5: 19) live-stages i pipeline 754595640
  * (read-only metadata hentet af Ricko 2026-09-25, Issue #84). `closed` er
  * stagens metadata.isClosed; hver deals hs_is_closed skal matche den, og den
  * live stage-liste (id, closed, normaliseret label, displayOrder, archived)
@@ -101,23 +107,24 @@ export const PIPELINE_STAGE_CONTRACT: PipelineStageContract = {
   complete: true,
   stages: {
     "1098732865": { class: "PRE_QUOTE", closed: false, label: "Lead (Aktive)", displayOrder: 0, archived: false },
-    "1465224523": { class: "PRE_QUOTE", closed: false, label: "Skal screenes", displayOrder: 1, archived: false },
-    "1465224524": { class: "PRE_QUOTE", closed: false, label: "Afventer svar", displayOrder: 2, archived: false },
-    "1465224525": { class: "PRE_QUOTE", closed: false, label: "Lead klar / godkendt", displayOrder: 3, archived: false },
-    "1098732866": { class: "PRE_QUOTE", closed: false, label: "Assigned", displayOrder: 4, archived: false },
-    "1098732867": { class: "PRE_QUOTE", closed: false, label: "Lav tilbud", displayOrder: 5, archived: false },
-    [STAGE_QUOTE_SENT]: { class: "QUOTE_OR_LATER", closed: false, label: "Tilbud sendt", displayOrder: 6, archived: false },
-    [STAGE_UPDATED_QUOTE]: { class: "QUOTE_OR_LATER", closed: false, label: "Opdateret tilbud", displayOrder: 7, archived: false },
-    "1098732870": { class: "OUTCOME_WITHOUT_QUOTE_EVIDENCE", closed: true, label: "Solgt", displayOrder: 8, archived: false },
-    "1419023367": { class: "OUTCOME_WITHOUT_QUOTE_EVIDENCE", closed: true, label: "Solgt (I andet bookingnr.)", displayOrder: 9, archived: false },
-    "1407668785": { class: "OUTCOME_WITHOUT_QUOTE_EVIDENCE", closed: true, label: "Billetter sendt", displayOrder: 10, archived: false },
-    "1354831680": { class: "OUTCOME_WITHOUT_QUOTE_EVIDENCE", closed: true, label: "Afslag (Alle)", displayOrder: 11, archived: false },
-    "1386314544": { class: "CLOSED_NO_QUOTE", closed: true, label: "Screenet", displayOrder: 12, archived: false },
-    "1110279229": { class: "OUTCOME_WITHOUT_QUOTE_EVIDENCE", closed: false, label: "På rejse", displayOrder: 13, archived: false },
-    "1110279231": { class: "OUTCOME_WITHOUT_QUOTE_EVIDENCE", closed: false, label: "Hjemvendt", displayOrder: 14, archived: false },
-    "1110279230": { class: "OUTCOME_WITHOUT_QUOTE_EVIDENCE", closed: true, label: "Aflyst rejse (Alle)", displayOrder: 15, archived: false },
-    "1110279232": { class: "CLOSED_NO_QUOTE", closed: true, label: "Dubletter", displayOrder: 16, archived: false, invalidatesEnrollment: true },
-    "1110279233": { class: "CLOSED_NO_QUOTE", closed: true, label: "Test Leads", displayOrder: 17, archived: false, invalidatesEnrollment: true },
+    "1512591884": { class: "PRE_QUOTE", closed: false, label: "Møde booket (AI)", displayOrder: 1, archived: false },
+    "1465224523": { class: "PRE_QUOTE", closed: false, label: "Skal screenes", displayOrder: 2, archived: false },
+    "1465224524": { class: "PRE_QUOTE", closed: false, label: "Afventer svar", displayOrder: 3, archived: false },
+    "1465224525": { class: "PRE_QUOTE", closed: false, label: "Lead klar / godkendt", displayOrder: 4, archived: false },
+    "1098732866": { class: "PRE_QUOTE", closed: false, label: "Assigned", displayOrder: 5, archived: false },
+    "1098732867": { class: "PRE_QUOTE", closed: false, label: "Lav tilbud", displayOrder: 6, archived: false },
+    [STAGE_QUOTE_SENT]: { class: "QUOTE_OR_LATER", closed: false, label: "Tilbud sendt", displayOrder: 7, archived: false },
+    [STAGE_UPDATED_QUOTE]: { class: "QUOTE_OR_LATER", closed: false, label: "Opdateret tilbud", displayOrder: 8, archived: false },
+    "1098732870": { class: "OUTCOME_WITHOUT_QUOTE_EVIDENCE", closed: true, label: "Solgt", displayOrder: 9, archived: false },
+    "1419023367": { class: "OUTCOME_WITHOUT_QUOTE_EVIDENCE", closed: true, label: "Solgt (I andet bookingnr.)", displayOrder: 10, archived: false },
+    "1407668785": { class: "OUTCOME_WITHOUT_QUOTE_EVIDENCE", closed: true, label: "Billetter sendt", displayOrder: 11, archived: false },
+    "1354831680": { class: "OUTCOME_WITHOUT_QUOTE_EVIDENCE", closed: true, label: "Afslag (Alle)", displayOrder: 12, archived: false },
+    "1386314544": { class: "CLOSED_NO_QUOTE", closed: true, label: "Screenet", displayOrder: 13, archived: false },
+    "1110279229": { class: "OUTCOME_WITHOUT_QUOTE_EVIDENCE", closed: false, label: "På rejse", displayOrder: 14, archived: false },
+    "1110279231": { class: "OUTCOME_WITHOUT_QUOTE_EVIDENCE", closed: false, label: "Hjemvendt", displayOrder: 15, archived: false },
+    "1110279230": { class: "OUTCOME_WITHOUT_QUOTE_EVIDENCE", closed: true, label: "Aflyst rejse (Alle)", displayOrder: 16, archived: false },
+    "1110279232": { class: "CLOSED_NO_QUOTE", closed: true, label: "Dubletter", displayOrder: 17, archived: false, invalidatesEnrollment: true },
+    "1110279233": { class: "CLOSED_NO_QUOTE", closed: true, label: "Test Leads", displayOrder: 18, archived: false, invalidatesEnrollment: true },
   },
 };
 

@@ -231,7 +231,7 @@ describe("migration 014 — anvendelse, idempotens og kontraktløft", () => {
     );
     // 014 løfter til 3; runtime-kontrakten er siden løftet til 4 af migration 015.
     expect(def.rows[0].column_default).toBe("3");
-    expect(CONTRACT_VERSION).toBe(4);
+    expect(CONTRACT_VERSION).toBeGreaterThanOrEqual(4);
     // Genkørsel er en no-op.
     await db.exec(SQL_014);
     expect(await stateRow(db)).toEqual([]);

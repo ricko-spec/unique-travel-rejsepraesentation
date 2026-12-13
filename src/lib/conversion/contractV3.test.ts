@@ -13,27 +13,29 @@ import { createInMemoryConversionPersistence } from "./persistence";
 /** Live-metadata (displayOrder · id · label · isClosed). */
 const LIVE: [number, string, string, boolean][] = [
   [0, "1098732865", "Lead (Aktive)", false],
-  [1, "1465224523", "Skal screenes", false],
-  [2, "1465224524", "Afventer svar", false],
-  [3, "1465224525", "Lead klar / godkendt", false],
-  [4, "1098732866", "Assigned", false],
-  [5, "1098732867", "Lav tilbud", false],
-  [6, "1098732868", "Tilbud sendt", false],
-  [7, "1169407502", "Opdateret tilbud", false],
-  [8, "1098732870", "Solgt", true],
-  [9, "1419023367", "Solgt (I andet bookingnr.)", true],
-  [10, "1407668785", "Billetter sendt", true],
-  [11, "1354831680", "Afslag (Alle)", true],
-  [12, "1386314544", "Screenet", true],
-  [13, "1110279229", "På rejse", false],
-  [14, "1110279231", "Hjemvendt", false],
-  [15, "1110279230", "Aflyst rejse (Alle)", true],
-  [16, "1110279232", "Dubletter", true],
-  [17, "1110279233", "Test Leads", true],
+  [1, "1512591884", "Møde booket (AI)", false],
+  [2, "1465224523", "Skal screenes", false],
+  [3, "1465224524", "Afventer svar", false],
+  [4, "1465224525", "Lead klar / godkendt", false],
+  [5, "1098732866", "Assigned", false],
+  [6, "1098732867", "Lav tilbud", false],
+  [7, "1098732868", "Tilbud sendt", false],
+  [8, "1169407502", "Opdateret tilbud", false],
+  [9, "1098732870", "Solgt", true],
+  [10, "1419023367", "Solgt (I andet bookingnr.)", true],
+  [11, "1407668785", "Billetter sendt", true],
+  [12, "1354831680", "Afslag (Alle)", true],
+  [13, "1386314544", "Screenet", true],
+  [14, "1110279229", "På rejse", false],
+  [15, "1110279231", "Hjemvendt", false],
+  [16, "1110279230", "Aflyst rejse (Alle)", true],
+  [17, "1110279232", "Dubletter", true],
+  [18, "1110279233", "Test Leads", true],
 ];
 
 const EXPECTED: Record<string, StageClass> = {
   "Lead (Aktive)": "PRE_QUOTE",
+  "Møde booket (AI)": "PRE_QUOTE",
   Assigned: "PRE_QUOTE",
   "Skal screenes": "PRE_QUOTE",
   "Afventer svar": "PRE_QUOTE",
@@ -57,8 +59,8 @@ const idOf = (label: string) => LIVE.find((s) => s[2] === label)![1];
 const liveStages = LIVE.map(([displayOrder, id, label, closed]) => ({ id, closed, label, displayOrder, archived: false }));
 
 describe("stagekontrakt v3 — komplet og 1:1 med live-metadata", () => {
-  it("version 4, complete, pipeline 754595640 og præcis de 18 live-stages (omlagt 22./23. okt. 2026)", () => {
-    expect(CONTRACT_VERSION).toBe(4);
+  it("version 5, complete, pipeline 754595640 og præcis de 19 live-stages (v5: AI Booker-stage 2026-12-12)", () => {
+    expect(CONTRACT_VERSION).toBe(5);
     expect(PIPELINE_STAGE_CONTRACT.complete).toBe(true);
     expect(PIPELINE_STAGE_CONTRACT.pipelineId).toBe("754595640");
     expect(Object.keys(PIPELINE_STAGE_CONTRACT.stages).sort()).toEqual(LIVE.map((s) => s[1]).sort());
@@ -173,7 +175,7 @@ describe("reduceDealCohort v3 — ingen optagelse uden bevis for 'Tilbud sendt'"
   });
 });
 
-describe("end-to-end: live-svarform (18 stages) → live-adapter → operatør-dry-run", () => {
+describe("end-to-end: live-svarform (19 stages) → live-adapter → operatør-dry-run", () => {
   const pipelineJson = {
     id: "754595640",
     label: "Unique Travel",
@@ -205,9 +207,9 @@ describe("end-to-end: live-svarform (18 stages) → live-adapter → operatør-d
       dealKeySecret: "d".repeat(64),
       bookingMatchSecret: "b".repeat(64),
     });
-    expect(r).toMatchObject({ verdict: "PASS", stageContract: "MATCH", isBaseline: true, observed: 18, enrolled: 0, writeAttempts: 0, rowsUnchanged: true });
-    // Ved baseline: kun de 6 åbne PRE_QUOTE-stages er pending; alle andre (inkl. Screenet/Dubletter/Test Leads) er PRE_START.
-    expect(r.summary?.byEligibility).toEqual({ PRE_START_EXISTING: 12, ELIGIBLE_PENDING: 6, ENROLLED: 0, EXCLUDED: 0 });
+    expect(r).toMatchObject({ verdict: "PASS", stageContract: "MATCH", isBaseline: true, observed: 19, enrolled: 0, writeAttempts: 0, rowsUnchanged: true });
+    // Ved baseline: kun de 7 åbne PRE_QUOTE-stages er pending; alle andre (inkl. Screenet/Dubletter/Test Leads) er PRE_START.
+    expect(r.summary?.byEligibility).toEqual({ PRE_START_EXISTING: 12, ELIGIBLE_PENDING: 7, ENROLLED: 0, EXCLUDED: 0 });
     expect(r.booked).toBe(2); // kun dealstatus "Solgt"/"Billetter sendt" — ikke stage 'Solgt (I andet bookingnr.)'
   });
 
